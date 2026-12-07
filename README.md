@@ -1,5 +1,7 @@
 # Pixlance – Image Downloader
 
+![Pixlance demo: right-click a kitten picture, choose Pixlance, then Download as JPG, and the file miso.jpg is saved](docs/images/pixlance-demo.gif)
+
 **Download images. Your way.**
 
 Pixlance is a browser extension for Google Chrome, Brave, Mozilla Firefox and Microsoft Edge.
