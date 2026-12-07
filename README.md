@@ -49,7 +49,7 @@ Output formats: JPG, PNG (lossless, own encoder with compression levels), WebP.
 
 Store submissions are prepared but not published. To install from a release package:
 
-- **Chrome / Brave / Edge:** extract `pixlance-<version>-chrome.zip` (or `-brave`/`-edge`),
+- **Chrome / Brave / Edge:** extract `pixlance-<version>-chrome-edge-brave.zip`,
   open `chrome://extensions` (`brave://extensions`, `edge://extensions`), enable
   _Developer mode_ → _Load unpacked_ → select the folder.
 - **Firefox:** `about:debugging#/runtime/this-firefox` → _Load Temporary Add-on…_ → select

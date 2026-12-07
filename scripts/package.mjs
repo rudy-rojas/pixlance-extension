@@ -68,9 +68,8 @@ const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' 
 const source = zipFiles(tracked.map((file) => [file, readFileSync(path.join(root, file))]));
 
 const packages = {
-  [`pixlance-${version}-chrome.zip`]: chromium,
-  [`pixlance-${version}-brave.zip`]: chromium,
-  [`pixlance-${version}-edge.zip`]: chromium,
+  // One package for the three Chromium browsers: their builds are identical.
+  [`pixlance-${version}-chrome-edge-brave.zip`]: chromium,
   [`pixlance-${version}-firefox.zip`]: firefox,
   [`pixlance-${version}-source.zip`]: source,
 };

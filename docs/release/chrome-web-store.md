@@ -1,6 +1,7 @@
 # Chrome Web Store Submission
 
-Package: `release/pixlance-<version>-chrome.zip` (Chromium build, manifest at the root).
+Package: `release/pixlance-<version>-chrome-edge-brave.zip` (Chromium build shared by Chrome,
+Edge and Brave; manifest at the root).
 
 1. Sign in to the Chrome Web Store Developer Dashboard (developer registration fee and
    account verification are required — not done by this project).

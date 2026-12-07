@@ -1,7 +1,7 @@
 # Microsoft Edge Add-ons Submission
 
-Package: `release/pixlance-<version>-edge.zip` (byte-identical content to the Chrome
-package; Edge runs the same Chromium build).
+Package: `release/pixlance-<version>-chrome-edge-brave.zip` (the same Chromium build as
+Chrome and Brave).
 
 1. Sign in to Microsoft Partner Center and enrol in the Edge program (Microsoft account
    required — not done by this project).

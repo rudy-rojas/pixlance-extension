@@ -1,5 +1,5 @@
-// Inspects release ZIPs: extracts them to <out-dir>, checks manifest/version/contents, that
-// the Chrome, Brave and Edge packages are identical, and that checksums match.
+// Inspects release ZIPs: extracts them to <out-dir> (folders "chromium" and "firefox"),
+// checks manifest/version/contents and that checksums match.
 //   node scripts/inspect-release.mjs <out-dir>
 
 import { createHash } from 'node:crypto';
@@ -22,8 +22,9 @@ const sums = Object.fromEntries(
 );
 
 rmSync(outDir, { recursive: true, force: true });
-for (const target of ['chrome', 'brave', 'edge', 'firefox']) {
-  const name = `pixlance-${version}-${target}.zip`;
+const PACKAGES = { chromium: 'chrome-edge-brave', firefox: 'firefox' };
+for (const [target, label] of Object.entries(PACKAGES)) {
+  const name = `pixlance-${version}-${label}.zip`;
   const data = readFileSync(path.join(release, name));
   if (createHash('sha256').update(data).digest('hex') !== sums[name]) {
     problems.push(`${name}: checksum mismatch`);
@@ -61,13 +62,6 @@ for (const target of ['chrome', 'brave', 'edge', 'firefox']) {
   console.log(
     `${name}: ${names.length} files, manifest ${manifest.version}, ${isFirefox ? 'firefox' : 'chromium'} build`,
   );
-}
-
-const chrome = readFileSync(path.join(release, `pixlance-${version}-chrome.zip`));
-for (const other of ['brave', 'edge']) {
-  if (!chrome.equals(readFileSync(path.join(release, `pixlance-${version}-${other}.zip`)))) {
-    problems.push(`${other} package differs from chrome package`);
-  }
 }
 
 if (problems.length) {

@@ -4,6 +4,13 @@ All notable changes to Pixlance are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Releases ship one package for Chrome, Edge and Brave,
+  `pixlance-<version>-chrome-edge-brave.zip`, instead of three identical copies.
+
 ## [1.0.2] - 2026-12-07
 
 ### Added
