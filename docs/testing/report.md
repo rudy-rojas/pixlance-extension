@@ -142,3 +142,24 @@ shrinking labels to 11.25 px; fixed by declaring typography on `body`.
 | Chromium / Edge 158 / Brave 158     | ✅ 4/4 each | browser launched with `--lang=es`: manifest name, context menu and settings page are Spanish automatically; switching to English updates page and menu without restart; `--lang=ja` falls back to English; Spanish settings page contains no English-only catalog text; feedback, errors and the animated-image notice are Spanish |
 | Firefox 161.0.1                     | ✅ 2/2      | menu titles en↔es and Spanish feedback via manual language selection                                                                                                                                                                                                                                                               |
 | Firefox automatic Spanish detection | ⏳ manual   | requires a Spanish language pack; the installed Firefox UI is en-US                                                                                                                                                                                                                                                                |
+
+## Phase 8 — advanced functionality (2026-12-07)
+
+| Check                         | Result     | Evidence                                                                                                                                              |
+| ----------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests                    | ✅ 128/128 | header dimensions for JPEG (baseline + progressive), PNG/APNG, GIF, WebP (VP8, VP8L, VP8X), BMP, ICO, TIFF; "unknown" for truncated/undecodable input |
+| Browser suites (all projects) | ✅ 298/298 | Chromium, Edge 158, Brave 158, Firefox 161                                                                                                            |
+
+Image Information window (opened by the real menu action, 8 scenarios in every browser):
+PNG with alpha (name, format, MIME, declared type, 64×48, exact byte size, transparency
+yes, animation no, source URL); opaque JPEG; animated GIF ("Yes, 3 frames", transparency
+"Cannot be determined"); PNG disguised as JPEG (real format + mismatch note); TIFF
+(dimensions from header, transparency unknown because no browser decoder); SVG; redirect
+(final address shown); `data:` URL described instead of dumped; HTML response explained as
+an error.
+
+Large images (Chromium family and Firefox): 20-megapixel JPEG converted to WebP and PNG at
+5000×4000 (≈4 s for WebP on this machine in both engines); a 20000×64 PNG is refused for
+conversion with a clear "too large" message while its original is still saved
+byte-identical; after three 20 MP downloads the offscreen document holds 0 object URLs
+(memory released).

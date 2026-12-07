@@ -92,3 +92,40 @@ export async function startServer(routes = defaultRoutes()) {
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
+
+let largeCache: Record<string, Buffer> | undefined;
+
+/** Large synthetic images generated once per test process (not committed). */
+export async function largeImages(): Promise<Record<string, Buffer>> {
+  if (largeCache) return largeCache;
+  const sharp = (await import('sharp')).default;
+  const noise = (width: number, height: number) =>
+    sharp({
+      create: {
+        width,
+        height,
+        channels: 3,
+        background: '#808080',
+        noise: { type: 'gaussian', mean: 128, sigma: 40 },
+      },
+    });
+  largeCache = {
+    // 20 megapixels: realistic camera-sized photo.
+    'large.jpg': await noise(5000, 4000).jpeg({ quality: 85 }).toBuffer(),
+    // Wider than the 16384 px canvas limit.
+    'too-wide.png': await sharp({
+      create: { width: 20000, height: 64, channels: 3, background: '#3366cc' },
+    })
+      .png()
+      .toBuffer(),
+  };
+  return largeCache;
+}
+
+export async function largeRoutes(): Promise<Record<string, Route>> {
+  const images = await largeImages();
+  return {
+    '/gen/large.jpg': { body: images['large.jpg'], headers: { 'content-type': 'image/jpeg' } },
+    '/gen/too-wide.png': { body: images['too-wide.png'], headers: { 'content-type': 'image/png' } },
+  };
+}

@@ -17,6 +17,7 @@ import {
   type DownloadPreferences,
 } from '../downloads/original';
 import type { ConversionTarget } from '../image/convert';
+import { showImageInformation } from './info';
 
 /** Runs an action with feedback; errors are reported to the user, not rethrown. */
 async function runWithFeedback(
@@ -96,6 +97,14 @@ export function registerDefaultHandlers(): void {
   });
 
   registerActionHandler('info', async (request) => {
-    logger.info(`action "info" requested for ${request.srcUrl.slice(0, 120)}`);
+    const settings = await loadSettings();
+    const t = translatorFor(settings.language);
+    try {
+      await showImageInformation(request);
+    } catch (error) {
+      const failure = toPixlanceError(error);
+      logger.warn(`info window failed [${failure.code}]: ${failure.message}`);
+      await feedback.error(t, t(errorMessageKey(failure.code)), settings.notifications);
+    }
   });
 }

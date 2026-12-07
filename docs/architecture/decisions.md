@@ -202,3 +202,11 @@ received the file; treating it as "not an image" would have been misleading.
 - Toolbar button opens the settings page; on first install without website access
   (Firefox), the settings page opens to explain and request it.
 - Reset uses an in-page two-step confirmation instead of a blocking dialog.
+
+## D-26 Image Information sources of truth
+
+Dimensions come from file headers when possible (works for undecodable formats and avoids
+decoding huge images), otherwise from decoding. Transparency is established by scanning
+decoded pixels (JPEG: never); for animated images only the first frame can be scanned, so an
+opaque first frame is reported as "cannot be determined". Animation comes from frame counts
+in the file structure. Anything else unavailable is shown as "Cannot be determined".
