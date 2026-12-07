@@ -32,7 +32,7 @@ credentials/
 # Build output and generated browser packages
 dist/
 build/
-release/
+/release/
 artifacts/
 coverage/
 .nyc_output/
