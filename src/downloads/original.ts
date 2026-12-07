@@ -1,15 +1,19 @@
 /**
- * "Download Original" (spec §6.2). The file is saved byte-for-byte as served; only its name
- * and extension are derived from the detected format. Loading strategy (decision D-08):
+ * Download actions.
+ *
+ * "Download Original" (spec §6.2) saves the file byte-for-byte as served; only its name and
+ * extension are derived from the detected format. Loading strategy (decision D-08):
  *   1. extension-context fetch (data:, http(s): with host permission);
  *   2. fetch inside the clicked frame (blob:, cookie/referrer-protected images);
- *   3. for http(s) only: let the browser download the URL itself — still the server's own
- *      file, never a re-encoded copy.
+ *   3. original only, http(s) only: let the browser download the URL itself — still the
+ *      server's own file, never a re-encoded copy.
+ * Conversions (spec §6.3) use steps 1–2; they need the bytes, so step 3 does not apply.
  */
 import { processingHost } from '../browser/processing-host';
 import { PixlanceError, type ErrorCode } from '../shared/errors';
 import type { ImageActionRequest } from '../background/actions';
-import type { FileResult, JobResult } from '../image/pipeline';
+import type { FileResult, Job, JobResult } from '../image/pipeline';
+import type { ConversionOptions, ConversionTarget } from '../image/convert';
 import { fetchFromPage } from './page-source';
 import { startDownload } from './manager';
 
@@ -23,7 +27,7 @@ const PAGE_RETRY_CODES: ReadonlySet<ErrorCode> = new Set([
 
 /**
  * Failures where letting the browser download the URL itself is safe. HTTP errors are
- * excluded: the browser would save the server's error page and call it an image.
+ * excluded: the browser would save the server's error page under an image name.
  */
 const BROWSER_FALLBACK_CODES: ReadonlySet<ErrorCode> = new Set([
   'fetch_failed',
@@ -36,17 +40,17 @@ export interface DownloadPreferences {
   filenameSuffix: string;
 }
 
-export interface OriginalOutcome {
-  /** "file" when Pixlance verified and saved the bytes; "browser" for the URL fallback. */
+export interface DownloadOutcome {
+  /** "file" when Pixlance produced the file; "browser" for the URL fallback. */
   mode: 'file' | 'browser';
   result?: FileResult;
 }
 
-export async function obtainOriginal(
+/** Runs a job, retrying from the page context when the extension cannot read the image. */
+export async function runWithPageFallback(
   request: ImageActionRequest,
-  filenameSuffix: string,
+  job: Job,
 ): Promise<JobResult> {
-  const job = { kind: 'original' as const, srcUrl: request.srcUrl, filenameSuffix };
   const isBlob = request.srcUrl.startsWith('blob:');
   let result: JobResult | undefined = isBlob ? undefined : await processingHost.run(job);
   if (!result || (!result.ok && PAGE_RETRY_CODES.has(result.code))) {
@@ -56,18 +60,26 @@ export async function obtainOriginal(
   return result ?? { ok: false, code: 'fetch_failed', message: 'The image could not be read.' };
 }
 
+async function save(result: FileResult, preferences: DownloadPreferences): Promise<void> {
+  await startDownload({
+    url: result.objectUrl,
+    filename: result.filename,
+    saveAs: preferences.saveAs,
+    release: true,
+  });
+}
+
 export async function downloadOriginal(
   request: ImageActionRequest,
   preferences: DownloadPreferences,
-): Promise<OriginalOutcome> {
-  const result = await obtainOriginal(request, preferences.filenameSuffix);
+): Promise<DownloadOutcome> {
+  const result = await runWithPageFallback(request, {
+    kind: 'original',
+    srcUrl: request.srcUrl,
+    filenameSuffix: preferences.filenameSuffix,
+  });
   if (result.ok) {
-    await startDownload({
-      url: result.objectUrl,
-      filename: result.filename,
-      saveAs: preferences.saveAs,
-      release: true,
-    });
+    await save(result, preferences);
     return { mode: 'file', result };
   }
   const isHttp = /^https?:/.test(request.srcUrl);
@@ -76,4 +88,26 @@ export async function downloadOriginal(
     return { mode: 'browser' };
   }
   throw new PixlanceError(result.code, result.message);
+}
+
+export interface ConversionRequest {
+  target: ConversionTarget;
+  options: ConversionOptions;
+  skipIfSameFormat: boolean;
+}
+
+export async function downloadConverted(
+  request: ImageActionRequest,
+  conversion: ConversionRequest,
+  preferences: DownloadPreferences,
+): Promise<DownloadOutcome> {
+  const result = await runWithPageFallback(request, {
+    kind: 'convert',
+    srcUrl: request.srcUrl,
+    filenameSuffix: preferences.filenameSuffix,
+    ...conversion,
+  });
+  if (!result.ok) throw new PixlanceError(result.code, result.message);
+  await save(result, preferences);
+  return { mode: 'file', result };
 }

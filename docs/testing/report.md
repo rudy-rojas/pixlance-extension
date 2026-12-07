@@ -58,3 +58,27 @@ page-originated buffers are blocked by Xray wrappers; base64 is now produced wit
 
 Dependency audit: production dependencies 0 vulnerabilities; 3 moderate advisories in
 development-only tooling (`minimatch` via lint tooling), not shipped in the extension.
+
+## Phase 4 — image conversion (2026-12-07)
+
+| Check                        | Result   | Evidence                                                                                                                                                                                                  |
+| ---------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests                   | ✅ 86/86 | animation detection (GIF/APNG/animated WebP frame counts, static look-alikes), PNG encoder lossless at levels 0/1/6/9 verified by decoding with libpng (sharp), RGB vs RGBA selection, SVG intrinsic size |
+| Playwright Chromium          | ✅ 38/38 | 20 conversion scenarios + earlier suites                                                                                                                                                                  |
+| Microsoft Edge 158.0.4370.61 | ✅ 38/38 |                                                                                                                                                                                                           |
+| Brave 158.1.100.62           | ✅ 38/38 |                                                                                                                                                                                                           |
+| Firefox 161.0.1              | ✅ 34/34 |                                                                                                                                                                                                           |
+
+Conversion scenarios (each output validated with an independent decoder — format,
+dimensions, alpha channel; lossless outputs compared pixel by pixel):
+PNG+alpha→JPG (transparent area composited on white), PNG+alpha→WebP (alpha kept),
+lossless WebP+alpha→PNG (pixel-exact within premultiplication rounding ≤2 on alpha≥128),
+JPG→PNG, JPG→WebP, WebP→JPG, AVIF→JPG, AVIF+alpha→PNG, static GIF→PNG (pixel-exact),
+BMP→WebP, ICO→PNG (32×32), SVG with width/height→PNG (120×80), SVG with viewBox only→JPG
+(300×150); animated GIF/WebP/APNG requested as another format → original file saved,
+byte-identical, with an explanation; JPG→JPG → original kept without recompression;
+TIFF (no browser decoder), truncated PNG and HTML → clear error, nothing saved.
+
+Observed behaviour handled: Chromium-based browsers returned an empty HTTP 204 to
+extension-context fetches of `image/tiff` (the page itself receives the file). Empty
+responses are now treated as read failures so the page-context fallback runs.

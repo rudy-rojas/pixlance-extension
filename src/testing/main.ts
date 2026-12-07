@@ -55,7 +55,12 @@ async function run(action: string, srcUrl: string, options: HarnessOptions = {})
     title,
     download: {
       path: item.filename,
-      requestedName: item.filename.split(/[\\/]/).pop(),
+      // Strip the " (n)"/"(n)" suffix the browser adds when uniquifying names, so tests see
+      // the name Pixlance requested even when files share a download folder.
+      requestedName: item.filename
+        .split(/[\\/]/)
+        .pop()
+        ?.replace(/ ?\(\d+\)(?=\.[^.]+$)/, ''),
       mime: item.mime,
       state: item.state,
       error: item.error,

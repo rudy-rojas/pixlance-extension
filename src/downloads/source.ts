@@ -90,6 +90,12 @@ export async function fetchSource(srcUrl: string): Promise<SourceData> {
       throw new PixlanceError('http_error', `Server answered HTTP ${response.status}.`);
     }
     const bytes = await readLimited(response);
+    if (bytes.length === 0 && !srcUrl.startsWith('data:')) {
+      // Observed in Chromium: extension-context fetches of some types (e.g. image/tiff) yield
+      // an empty 204 although the page receives the file. Treat it as a read failure so the
+      // page-context fallback can run instead of reporting "not an image".
+      throw new PixlanceError('fetch_failed', `Empty response (HTTP ${response.status}).`);
+    }
     return {
       bytes,
       contentType: response.headers.get('content-type'),

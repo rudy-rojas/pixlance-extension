@@ -5,6 +5,19 @@ import type { AddressInfo } from 'node:net';
 
 export const fixtureBytes = (name: string): Buffer => readFileSync(`tests/fixtures/images/${name}`);
 
+const FIXTURE_TYPES: Record<string, string> = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+  tiff: 'image/tiff',
+  svg: 'image/svg+xml',
+  html: 'text/html',
+};
+
 interface Route {
   status?: number;
   body?: Buffer | string;
@@ -51,7 +64,19 @@ export function defaultRoutes(): Record<string, Route> {
 export async function startServer(routes = defaultRoutes()) {
   const server = http.createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-    const route = routes[path];
+    // /fx/<file> serves any fixture with the MIME type matching its extension.
+    const fixture = path.startsWith('/fx/') ? path.slice(4) : undefined;
+    const route =
+      routes[path] ??
+      (fixture && /^[\w.-]+$/.test(fixture)
+        ? {
+            body: fixtureBytes(fixture),
+            headers: {
+              'content-type':
+                FIXTURE_TYPES[fixture.split('.').pop()!] ?? 'application/octet-stream',
+            },
+          }
+        : undefined);
     if (!route) {
       res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
       return;

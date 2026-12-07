@@ -166,3 +166,18 @@ ignores `--load-extension`; this gives real-browser evidence without mocks.
 **Decision:** Network/permission failures may fall back to `downloads.download(srcUrl)`;
 HTTP error statuses (`http_error`) may not.
 **Why:** The browser would otherwise save the server's error page under an image name.
+
+## D-23 Empty extension-context responses are read failures
+
+**Decision:** A 0-byte response (other than `data:`) from the extension-context fetch is
+reported as `fetch_failed`, which triggers the page-context fallback.
+**Why:** Chromium returned 204/empty bodies to extension fetches of `image/tiff` while pages
+received the file; treating it as "not an image" would have been misleading.
+
+## D-24 Conversion fidelity notes
+
+- Canvas stores premultiplied alpha, so colour values of nearly transparent pixels can
+  change by rounding when converting; alpha values themselves are preserved exactly.
+- Lossless WebP output is not offered: browser encoders expose quality only (see D-05).
+- Colour profiles are applied by the browser decoder; outputs are sRGB without an embedded
+  profile. Metadata (EXIF, ICC) is not copied into converted files.
