@@ -257,15 +257,15 @@ suggested names for browser-named fallbacks. The 1.0.1 checks above did not catc
 because the suites assert the requested name (Playwright intercepts downloads and stores
 GUID-named files), and the manual repro only exercised the fallback path.
 
-| Check                                                                                                                       | Result                                                    |
-| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Owner's image (WebP, extensionless URL, name in Content-Disposition), real download, 1.0.1 code                            | ❌ `1a8aac5a-….jfif` (JPG), `8840e40b-….webp` (original) |
-| Same with the fix: JPG / PNG / WebP / original                                                                              | ✅ `42908fbc-….jpg` / `.png` / `.webp` / `.webp`          |
-| JPG twice: uniquify / overwrite                                                                                             | ✅ `… (1).jpg` + `….jpg` / one file; JPEG signature       |
-| Save-as dialog (Pixlance option and Chrome "ask where to save")                                                             | ✅ proposes the Pixlance name, type "JPEG Image (*.jpg)"  |
-| Browser fallback for an unreadable original                                                                                 | ✅ `photo.jpg`                                            |
-| New `tests/browser/real-downloads.spec.ts` (browser's own download handling, files checked on disk) on 1.0.1 code            | ❌ 2 of 3 fail with the reported `.jfif` names (detects the regression) |
-| Same on the fixed code                                                                                                      | ✅ 3/3                                                    |
-| Unit tests                                                                                                                  | ✅ 130/130                                                |
-| Browser suites (dev build)                                                                                                  | ✅ 317/317 — Chromium 83, Edge 83, Brave 83, Firefox 68   |
-| About section: version, repository link (`homepage_url`), copyright line, en/es, light/dark (Chromium and Firefox tests)     | ✅                                                        |
+| Check                                                                                                                    | Result                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Owner's image (WebP, extensionless URL, name in Content-Disposition), real download, 1.0.1 code                          | ❌ `1a8aac5a-….jfif` (JPG), `8840e40b-….webp` (original)                |
+| Same with the fix: JPG / PNG / WebP / original                                                                           | ✅ `42908fbc-….jpg` / `.png` / `.webp` / `.webp`                        |
+| JPG twice: uniquify / overwrite                                                                                          | ✅ `… (1).jpg` + `….jpg` / one file; JPEG signature                     |
+| Save-as dialog (Pixlance option and Chrome "ask where to save")                                                          | ✅ proposes the Pixlance name, type "JPEG Image (*.jpg)"                |
+| Browser fallback for an unreadable original                                                                              | ✅ `photo.jpg`                                                          |
+| New `tests/browser/real-downloads.spec.ts` (browser's own download handling, files checked on disk) on 1.0.1 code        | ❌ 2 of 3 fail with the reported `.jfif` names (detects the regression) |
+| Same on the fixed code                                                                                                   | ✅ 3/3                                                                  |
+| Unit tests                                                                                                               | ✅ 130/130                                                              |
+| Browser suites (dev build)                                                                                               | ✅ 317/317 — Chromium 83, Edge 83, Brave 83, Firefox 68                 |
+| About section: version, repository link (`homepage_url`), copyright line, en/es, light/dark (Chromium and Firefox tests) | ✅                                                                      |
