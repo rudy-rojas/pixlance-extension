@@ -5,13 +5,7 @@ import { registerActionHandler, type ImageAction } from './actions';
 import { logger } from '../shared/logger';
 import { toPixlanceError } from '../shared/errors';
 import { loadSettings } from '../settings/store';
-import {
-  BALANCED_JPEG_QUALITY,
-  BALANCED_PNG_LEVEL,
-  BALANCED_WEBP_QUALITY,
-  DEFAULT_JPEG_BACKGROUND,
-  DEFAULT_SVG_SCALE,
-} from '../settings/quality';
+import { conversionOptions } from '../settings/quality';
 import { translatorFor } from '../localization/runtime';
 import { errorMessageKey, type Translator } from '../localization/i18n';
 import { feedback } from '../downloads/feedback';
@@ -67,14 +61,8 @@ export function registerDefaultHandlers(): void {
             request,
             {
               target,
-              skipIfSameFormat: true,
-              options: {
-                jpegQuality: BALANCED_JPEG_QUALITY,
-                webpQuality: BALANCED_WEBP_QUALITY,
-                pngLevel: BALANCED_PNG_LEVEL,
-                jpegBackground: DEFAULT_JPEG_BACKGROUND,
-                svgScale: DEFAULT_SVG_SCALE,
-              },
+              skipIfSameFormat: settings.skipSameFormat,
+              options: conversionOptions(settings),
             },
             { saveAs: false, filenameSuffix: '' },
           ),

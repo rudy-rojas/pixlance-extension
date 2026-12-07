@@ -184,3 +184,27 @@ const fullPng = await raw(gradient()).removeAlpha().png().toBuffer();
 await save('truncated.png', fullPng.subarray(0, 40));
 await save('not-image.html', Buffer.from('<!doctype html><title>404</title><p>Not found</p>\n'));
 await save('random.bin', Buffer.from(Array.from({ length: 256 }, (_, i) => (i * 37 + 11) & 255)));
+
+// --- detailed photo-like image for quality/size tests (deterministic pseudo-noise) ---------
+{
+  const DW = 256;
+  const DH = 192;
+  const data = Buffer.alloc(DW * DH * 3);
+  let seed = 12345;
+  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let y = 0; y < DH; y++) {
+    for (let x = 0; x < DW; x++) {
+      const i = (y * DW + x) * 3;
+      const n = rand() * 60;
+      data[i] = Math.min(255, (x + n) | 0);
+      data[i + 1] = Math.min(255, (y * 1.3 + n) | 0);
+      data[i + 2] = Math.min(255, (128 + Math.sin(x / 9) * 60 + n) | 0);
+    }
+  }
+  await save(
+    'detail.png',
+    await sharp(data, { raw: { width: DW, height: DH, channels: 3 } })
+      .png()
+      .toBuffer(),
+  );
+}

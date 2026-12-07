@@ -82,3 +82,21 @@ TIFF (no browser decoder), truncated PNG and HTML → clear error, nothing saved
 Observed behaviour handled: Chromium-based browsers returned an empty HTTP 204 to
 extension-context fetches of `image/tiff` (the page itself receives the file). Empty
 responses are now treated as read failures so the page-context fallback runs.
+
+## Phase 5 — quality management (2026-12-07)
+
+| Check                         | Result     | Evidence                                                                                                                                                                                                     |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit tests                    | ✅ 93/93   | six presets + custom, Balanced default, monotonic preset table, independent custom JPG/WebP values, PNG level mapping, per-field validation (out-of-range, fractional, wrong type, unknown enum, bad colour) |
+| Browser suites (all projects) | ✅ 180/180 | Chromium 46, Edge 46, Brave 46, Firefox 42                                                                                                                                                                   |
+
+Quality scenarios run in every browser (8): JPG and WebP file size strictly increases
+minimum → balanced → maximum with dimensions unchanged (256×192); custom JPG and WebP
+qualities act independently; PNG output is pixel-identical to the source at "fast" and
+"smallest"; original downloads are byte-identical regardless of quality settings; JPG
+background colour is applied; same-format re-encoding can be enabled; invalid stored
+settings fall back to defaults (identical output to Balanced).
+
+Finding: on noise-like photographic data, zlib level 9 is not guaranteed to be smaller than
+level 3 (observed +3 bytes on 104 KB). The UI describes "Smallest" as usually smaller, with
+gains depending on the image.

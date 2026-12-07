@@ -6,6 +6,7 @@
  * code path a context-menu click uses, then reports the result.
  */
 import { api } from '../browser/api';
+import { SETTINGS_STORAGE_KEY } from '../settings/schema';
 import { TEST_MESSAGE_TYPE, type TestMessage } from '../background/test-hooks';
 
 interface HarnessOptions {
@@ -80,5 +81,10 @@ async function findTab(url: string): Promise<number | undefined> {
   return tabs.find((tab) => tab.url === url)?.id;
 }
 
-Object.assign(globalThis, { pixlanceHarness: { run, registerMenus, findTab } });
+/** Replaces the stored settings object (validated by the extension on every read). */
+async function setSettings(settings: Record<string, unknown>): Promise<void> {
+  await api.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+}
+
+Object.assign(globalThis, { pixlanceHarness: { run, registerMenus, findTab, setSettings } });
 document.title = 'Pixlance harness ready';

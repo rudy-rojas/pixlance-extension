@@ -61,7 +61,8 @@ needs an image element. Firefox event pages have DOM.
 | Custom                 | user 1–100 | user 1–100 |
 
 PNG compression level (independent, always lossless): **Fast** (zlib 3), **Balanced**
-(6, default), **Smallest** (9). Values are centralized constants in
+(6, default), **Smallest** (9). Size gains depend on the image; nearly incompressible
+photographic data shows practically no difference between levels. Values are centralized constants in
 `src/settings/quality.ts`.
 
 ## D-07 Avoiding needless size increase / recompression

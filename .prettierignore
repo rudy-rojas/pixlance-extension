@@ -7,3 +7,4 @@ playwright-report/
 package-lock.json
 Pixlance_Master_Development.md
 *.png
+tests/fixtures/
