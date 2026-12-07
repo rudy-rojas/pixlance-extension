@@ -1,0 +1,151 @@
+# Technical Decisions Log
+
+Each entry: context → decision → consequences. "User" marks decisions taken by the
+product owner; the rest were taken by engineering under the autonomous policy, choosing the
+best outcome for the end user.
+
+## D-01 Shared codebase, two build targets
+
+**Decision:** One TypeScript codebase. Build produces `chromium` (Chrome, Brave, Edge) and
+`firefox` targets, then packages four ZIPs (Chrome, Brave, Edge from the identical
+Chromium build; Firefox separately). Browser differences live only in `src/browser/` and
+`manifests/`.
+**Why:** Chrome, Brave and Edge share the Chromium extension platform and the same MV3
+implementation; Firefox differs in background model and several manifest keys.
+
+## D-02 Background model per browser
+
+**Decision:** Chromium uses `background.service_worker` (+ `type: module`); Firefox uses
+`background.scripts` (event page). Separate manifests — no dual-key manifest.
+**Why:** Firefox still does not support MV3 background service workers. Separate
+manifests avoid shipping unsupported keys (spec §4.2).
+
+## D-03 Animated images are original-only (User)
+
+**Decision:** If a source is animated (GIF with >1 frame, APNG, animated WebP, animated
+AVIF), choosing JPG/PNG/WebP downloads the **original file** instead and shows a localized
+message explaining that conversion would discard the animation.
+**Why:** Native encoders only output a single frame; silently dropping animation is
+forbidden by the spec. Product owner chose original-only behavior.
+
+## D-04 Image decoding/encoding location
+
+**Decision:** Chromium: an offscreen document created on demand and closed after an idle
+timeout. Firefox: run in the event page.
+**Why:** Service workers lack DOM, `<img>` and `URL.createObjectURL`; SVG rasterization
+needs an image element. Firefox event pages have DOM.
+
+## D-05 Encoders
+
+- **JPEG:** native `canvas.toBlob('image/jpeg', q)`.
+- **WebP:** native `canvas.toBlob('image/webp', q)` (Chromium and Firefox support WebP
+  encoding). The output MIME is verified; if the browser falls back to PNG, the conversion
+  fails with a clear error instead of mislabelling the file.
+- **PNG:** custom lossless encoder (filters per row + zlib via `fflate`) with selectable
+  compression level. Native `toBlob('image/png')` ignores compression level, so without a
+  custom encoder the PNG setting would be cosmetic.
+- **Lossless WebP:** native canvas encoders expose no lossless mode. Not offered in v1;
+  documented as a limitation. (Shipping libwebp WASM would add ~300 KB, a
+  `wasm-unsafe-eval` CSP and review cost for little user benefit — revisit later.)
+
+## D-06 Quality presets
+
+| Preset | JPG | WebP |
+|---|---|---|
+| Minimum | 0.40 | 0.40 |
+| Low | 0.60 | 0.60 |
+| **Balanced (default)** | 0.82 | 0.80 |
+| High | 0.90 | 0.88 |
+| Very High | 0.95 | 0.94 |
+| Maximum | 1.00 | 1.00 |
+| Custom | user 1–100 | user 1–100 |
+
+PNG compression level (independent, always lossless): **Fast** (zlib 3), **Balanced**
+(6, default), **Smallest** (9). Values are centralized constants in
+`src/settings/quality.ts`.
+
+## D-07 Avoiding needless size increase / recompression
+
+**Decision:** If the source already is the target format (e.g. JPEG → "Download as JPG")
+and the setting "Skip conversion when format already matches" is on (default), the
+original bytes are saved. Users can turn it off to force re-encoding (e.g. to shrink).
+
+## D-08 Source loading strategy
+
+Ordered fallbacks for the clicked `srcUrl`:
+1. `data:` → decoded locally.
+2. `http(s):` → background `fetch` (host permission, `credentials: 'include'`, redirects
+   followed; final URL and `Content-Type` recorded).
+3. On failure or for `blob:` → fetch inside the clicked frame (`scripting.executeScript`
+   with `frameId`) so page cookies, referrer and blob scope apply.
+4. **Original only:** `downloads.download({ url: srcUrl })` letting the browser save the
+   server response. Conversions report a clear error instead.
+Never substitute a different image (e.g. higher-resolution `srcset` candidate).
+
+## D-09 Format detection
+
+Magic-byte signatures first (JPEG, PNG/APNG, GIF, WebP, AVIF/HEIF `ftyp`, BMP, ICO/CUR,
+TIFF, JPEG XL, SVG by text sniffing), then `Content-Type`, then URL extension.
+Conflicts are resolved in favour of signatures and the extension is corrected.
+
+## D-10 Localization
+
+**Decision:** Own catalogs (`src/localization/locales/{en,es}.json`) with a typed `t()`
+lookup; language = manual choice or `i18n.getUILanguage()` resolved to a supported locale,
+fallback English. `_locales/*/messages.json` is generated at build for the manifest name and
+description only.
+**Why:** `browser.i18n` cannot be overridden at runtime, so manual selection is impossible
+with it alone. Context menu titles are re-registered when the language changes.
+
+## D-11 Host permissions and Firefox consent
+
+**Decision:** `<all_urls>` in `host_permissions`. Chromium grants it at install. Firefox
+MV3 lets the user withhold it, so on install Pixlance opens a welcome page explaining why it
+is needed with a "Grant access" button; without it, original downloads still work via D-08
+step 4 and conversions show a "grant access" message.
+
+## D-12 Download feedback
+
+Toolbar badge (working/done/error, no permission needed) plus optional system notifications
+(default on for errors only). Clicking the toolbar icon opens settings.
+
+## D-13 Image Information UI
+
+Opens a compact extension popup window (`windows.create({type:'popup'})`) rendering the
+metadata; unavailable properties are displayed as "Unknown", never guessed.
+
+## D-14 Filenames
+
+Name from `Content-Disposition`, else last URL path segment (decoded, query stripped), else
+`image-YYYYMMDD-HHMMSS`. Sanitized for Windows/macOS/Linux reserved characters and names,
+length capped, extension replaced with the detected/target format. Options: keep original
+name, or add `-pixlance` suffix, plus "Ask where to save" (`saveAs`). Download directory
+selection is left to the browser (APIs cannot choose arbitrary folders).
+
+## D-15 SVG handling
+
+Rasterized at intrinsic size (`width`/`height`, else `viewBox`, else 1024 px wide), with a
+user scale option (1×, 2×, 4×) capped by the max pixel budget. Original download keeps the
+SVG text untouched.
+
+## D-16 Resource limits
+
+Max source bytes 100 MB; max canvas pixels 100 megapixels (and per-axis 16384) — images
+above are original-download only with a clear message. Constants in `src/shared/limits.ts`.
+
+## D-17 Minimum browser versions
+
+Chromium 116 (offscreen + `runtime.getContexts`), Firefox 140 ESR
+(`data_collection_permissions` support, stable MV3).
+
+## D-18 Settings storage
+
+`storage.sync` with automatic fallback to `storage.local`; versioned schema with migration.
+
+## D-19 Versioning
+
+`0.x` during development; `1.0.0` at release preparation (Phase 11).
+
+## D-20 Commits
+
+One-line Conventional Commits, English, no trailers (spec §14 overrides tool defaults).
