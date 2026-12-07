@@ -16,6 +16,7 @@ export interface TestHooks {
     info: chrome.contextMenus.OnClickData,
     tab?: chrome.tabs.Tab,
   ) => Promise<ImageActionRequest | undefined>;
+  menuTitles: () => Promise<Record<string, string>>;
 }
 
 export const TEST_MESSAGE_TYPE = 'pixlance-test';

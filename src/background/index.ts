@@ -70,4 +70,4 @@ api.action.onClicked.addListener(() => {
   api.runtime.openOptionsPage().catch((error) => logger.warn('cannot open settings', error));
 });
 
-installTestHooks({ registerMenus, handleMenuClick });
+installTestHooks({ registerMenus, handleMenuClick, menuTitles: () => menuManager.titles() });

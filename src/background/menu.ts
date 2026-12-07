@@ -52,6 +52,12 @@ function create(
 
 export function createMenuManager(menus: ContextMenusApi, runtime: RuntimeApi) {
   let queue: Promise<void> = Promise.resolve();
+  /** Current item titles by id, kept for diagnostics and localization tests. */
+  const titles = new Map<string, string>();
+  const add = async (properties: chrome.contextMenus.CreateProperties) => {
+    await create(menus, runtime, properties);
+    if (properties.title) titles.set(String(properties.id), properties.title);
+  };
 
   const enqueue = (task: () => Promise<void>): Promise<void> => {
     const run = queue.then(task, task);
@@ -65,19 +71,20 @@ export function createMenuManager(menus: ContextMenusApi, runtime: RuntimeApi) {
     register(t: Translator, quick: QuickDownload = 'off'): Promise<void> {
       return enqueue(async () => {
         await menus.removeAll();
-        await create(menus, runtime, {
+        titles.clear();
+        await add({
           id: ROOT_MENU_ID,
           title: t('menuRoot'),
           contexts: CONTEXTS,
         });
         if (quick !== 'off') {
-          await create(menus, runtime, {
+          await add({
             id: menuIdFor('quick'),
             parentId: ROOT_MENU_ID,
             title: quickTitle(t, quick),
             contexts: CONTEXTS,
           });
-          await create(menus, runtime, {
+          await add({
             id: QUICK_SEPARATOR_ID,
             parentId: ROOT_MENU_ID,
             type: 'separator',
@@ -85,7 +92,7 @@ export function createMenuManager(menus: ContextMenusApi, runtime: RuntimeApi) {
           });
         }
         for (const action of MENU_ACTIONS) {
-          await create(menus, runtime, {
+          await add({
             id: menuIdFor(action),
             parentId: ROOT_MENU_ID,
             title: t(MENU_TITLE_KEYS[action]),
@@ -98,10 +105,18 @@ export function createMenuManager(menus: ContextMenusApi, runtime: RuntimeApi) {
     retitle(t: Translator): Promise<void> {
       return enqueue(async () => {
         await menus.update(ROOT_MENU_ID, { title: t('menuRoot') });
+        titles.set(ROOT_MENU_ID, t('menuRoot'));
         for (const action of MENU_ACTIONS) {
           await menus.update(menuIdFor(action), { title: t(MENU_TITLE_KEYS[action]) });
+          titles.set(menuIdFor(action), t(MENU_TITLE_KEYS[action]));
         }
       });
+    },
+
+    /** Waits for pending rebuilds, then returns the current titles by item id. */
+    async titles(): Promise<Record<string, string>> {
+      await queue;
+      return Object.fromEntries(titles);
     },
   };
 }

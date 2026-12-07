@@ -86,6 +86,10 @@ async function setSettings(settings: Record<string, unknown>): Promise<void> {
   await api.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
 }
 
+async function menuTitles(): Promise<Record<string, string>> {
+  return callHook('menuTitles');
+}
+
 async function notificationCount(): Promise<number> {
   return Object.keys(await api.notifications.getAll()).length;
 }
@@ -102,6 +106,7 @@ Object.assign(globalThis, {
     setSettings,
     notificationCount,
     clearNotifications,
+    menuTitles,
   },
 });
 document.title = 'Pixlance harness ready';
