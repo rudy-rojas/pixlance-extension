@@ -4,6 +4,14 @@ All notable changes to Pixlance are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Chrome, Edge and Brave on Windows no longer save JPEG images as `.jfif` when Pixlance
+  hands an original download to the browser (sites that block extension reads); the file
+  is named `.jpg`, as in every other Pixlance download.
+
 ## [1.0.0] - 2026-12-07
 
 First release.

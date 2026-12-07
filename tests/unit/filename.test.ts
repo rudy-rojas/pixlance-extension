@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_BASENAME_LENGTH,
   buildFilename,
+  conventionalJpegName,
   filenameFromContentDisposition,
   filenameFromUrl,
   sanitizeBaseName,
@@ -89,5 +90,21 @@ describe('buildFilename', () => {
     expect(buildFilename({ srcUrl: 'https://x.test/a.png' }, 'jpg', { suffix: '-pixlance' })).toBe(
       'a-pixlance.jpg',
     );
+  });
+});
+
+describe('browser-chosen JPEG names', () => {
+  it('turns system JPEG extensions into .jpg', () => {
+    expect(conventionalJpegName('photo.jfif', 'image/jpeg')).toBe('photo.jpg');
+    expect(conventionalJpegName('photo.JPE', 'image/jpeg')).toBe('photo.jpg');
+    expect(conventionalJpegName('a.b.pjpeg', 'image/pjpeg')).toBe('a.b.jpg');
+  });
+
+  it('leaves correct names and other formats alone', () => {
+    expect(conventionalJpegName('photo.jpg', 'image/jpeg')).toBeUndefined();
+    expect(conventionalJpegName('photo.jpeg', 'image/jpeg')).toBeUndefined();
+    expect(conventionalJpegName('photo.jfif', 'image/png')).toBeUndefined();
+    expect(conventionalJpegName('photo.jfif', undefined)).toBeUndefined();
+    expect(conventionalJpegName('page.html', 'image/jpeg')).toBeUndefined();
   });
 });

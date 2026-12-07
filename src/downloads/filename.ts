@@ -131,3 +131,20 @@ export function buildFilename(
   const finalSuffix = options.ascii ? sanitizeBaseName(toAsciiName(suffix)) : suffix;
   return `${base}${finalSuffix}.${safeExtension}`;
 }
+
+/** JPEG extensions some systems map `image/jpeg` to (Windows often registers ".jfif"). */
+const ALTERNATE_JPEG_EXTENSION = /\.(jfif|jpe|pjpeg|pjp)$/i;
+
+/**
+ * Name a browser chose by itself (no name from Pixlance) normalized to the conventional
+ * ".jpg" for JPEG data; undefined when no change is needed. Other formats are left alone.
+ */
+export function conventionalJpegName(
+  filename: string,
+  mime: string | undefined,
+): string | undefined {
+  if (!/^image\/p?jpe?g$/i.test(mime ?? '') || !ALTERNATE_JPEG_EXTENSION.test(filename)) {
+    return undefined;
+  }
+  return filename.replace(ALTERNATE_JPEG_EXTENSION, '.jpg');
+}

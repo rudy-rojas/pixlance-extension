@@ -14,7 +14,7 @@ import { createMenuManager } from './menu';
 import { buildRequest, dispatch, type ImageActionRequest } from './actions';
 import { installTestHooks } from './test-hooks';
 import { registerDefaultHandlers } from './handlers';
-import { listenForDownloadCompletion } from '../downloads/manager';
+import { listenForBrowserChosenNames, listenForDownloadCompletion } from '../downloads/manager';
 import { hasHostAccess } from '../browser/permissions';
 
 const menuManager = createMenuManager(api.contextMenus, api.runtime);
@@ -36,6 +36,7 @@ async function handleMenuClick(
 
 registerDefaultHandlers();
 listenForDownloadCompletion();
+listenForBrowserChosenNames();
 
 api.runtime.onInstalled.addListener((details) => {
   logger.info(`installed (${details.reason}) on ${TARGET}, v${api.runtime.getManifest().version}`);
