@@ -182,3 +182,23 @@ received the file; treating it as "not an image" would have been misleading.
 - Lossless WebP output is not offered: browser encoders expose quality only (see D-05).
 - Colour profiles are applied by the browser decoder; outputs are sRGB without an embedded
   profile. Metadata (EXIF, ICC) is not copied into converted files.
+
+## D-25 Settings interpretation
+
+- **Default download format** → optional "Quick download (format)" entry at the top of the
+  Pixlance submenu, **off by default** so the menu matches spec §6.1 exactly.
+- **Prefer original format** → keep the original file when it already has the requested
+  format (D-07).
+- **Default download behaviour** → "Ask where to save each file" (`saveAs`).
+- **Filename preferences** → image name, or image name + validated suffix (≤30 chars).
+- **Download feedback** → toolbar badge always; system notifications off / errors (default) /
+  all.
+- **Transparency handling** → keep alpha in PNG/WebP (default) or flatten everywhere.
+- **Animated image behaviour** → informational only (always original; user decision D-03).
+- **SVG handling** → rasterization scale 1×/2×/4×.
+- **Browser download behaviour** → conflict action uniquify (default) / overwrite.
+- **Filename sanitization** → unsafe characters always removed; optional ASCII-only names.
+- **Error handling** → browser fallback for unreadable originals on/off.
+- Toolbar button opens the settings page; on first install without website access
+  (Firefox), the settings page opens to explain and request it.
+- Reset uses an in-page two-step confirmation instead of a blocking dialog.

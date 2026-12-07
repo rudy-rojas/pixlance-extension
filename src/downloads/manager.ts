@@ -13,6 +13,7 @@ export interface DownloadOptions {
   url: string;
   filename?: string;
   saveAs?: boolean;
+  conflictAction?: 'uniquify' | 'overwrite';
   /** Object URL created by the processing host that must be released afterwards. */
   release?: boolean;
 }
@@ -23,7 +24,7 @@ export async function startDownload(options: DownloadOptions): Promise<number> {
     id = await api.downloads.download({
       url: options.url,
       ...(options.filename ? { filename: options.filename } : {}),
-      conflictAction: 'uniquify',
+      conflictAction: options.conflictAction ?? 'uniquify',
       saveAs: options.saveAs ?? false,
     });
   } catch (cause) {

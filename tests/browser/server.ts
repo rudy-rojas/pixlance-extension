@@ -43,6 +43,7 @@ export function defaultRoutes(): Record<string, Route> {
     '/img/attachment': img('photo.jpg', 'image/jpeg', {
       'content-disposition': `attachment; filename*=UTF-8''vacaciones%20en%20la%20playa.jpg`,
     }),
+    '/img/café.jpg': img('photo.jpg', 'image/jpeg'),
     '/redirect/to-avif': { status: 302, headers: { location: '/img/photo.avif?v=2' } },
     '/img/missing.png': {
       status: 404,
@@ -63,7 +64,7 @@ export function defaultRoutes(): Record<string, Route> {
 
 export async function startServer(routes = defaultRoutes()) {
   const server = http.createServer((req, res) => {
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
     // /fx/<file> serves any fixture with the MIME type matching its extension.
     const fixture = path.startsWith('/fx/') ? path.slice(4) : undefined;
     const route =

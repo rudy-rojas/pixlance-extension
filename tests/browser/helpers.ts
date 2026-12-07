@@ -28,7 +28,7 @@ export interface DownloadOutcome {
  */
 export async function runMenuAction(
   worker: Worker,
-  action: 'original' | 'jpg' | 'png' | 'webp',
+  action: string,
   srcUrl: string,
   options: { tabId?: number; frameId?: number; pageUrl?: string } = {},
 ): Promise<DownloadOutcome> {

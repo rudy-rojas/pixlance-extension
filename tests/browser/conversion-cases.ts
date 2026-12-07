@@ -256,7 +256,7 @@ export const CONVERSION_CASES: ConversionCase[] = [
 export interface ActionOutcome {
   badge: string;
   title: string;
-  download?: { path: string; requestedName?: string; state: string };
+  download?: { path: string; requestedName?: string; state: string; url?: string };
 }
 
 /**

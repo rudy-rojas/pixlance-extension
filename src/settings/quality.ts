@@ -53,6 +53,7 @@ export type SvgScale = (typeof SVG_SCALES)[number];
 export const DEFAULT_SVG_SCALE: SvgScale = 1;
 
 export interface QualitySettings {
+  preserveTransparency: boolean;
   qualityPreset: QualityPreset;
   /** Used when the preset is "custom" (1–100). */
   customJpegQuality: number;
@@ -79,6 +80,7 @@ export function conversionOptions(settings: QualitySettings): ConversionOptions 
     pngLevel: PNG_LEVELS[settings.pngCompression],
     jpegBackground: settings.jpegBackground,
     svgScale: settings.svgScale,
+    flattenTransparency: !settings.preserveTransparency,
   };
 }
 

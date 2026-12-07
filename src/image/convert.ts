@@ -26,14 +26,18 @@ export interface ConversionOptions {
   jpegBackground: string;
   /** Rasterization scale for SVG sources (1 = intrinsic size). */
   svgScale: number;
+  /** Composite transparent pixels onto the background for PNG/WebP too (JPEG always is). */
+  flattenTransparency: boolean;
 }
 
 export interface ConversionOutput {
   bytes: Uint8Array;
   width: number;
   height: number;
-  /** The source had transparent pixels (relevant for JPEG flattening). */
+  /** The source had transparent pixels. */
   hadTransparency: boolean;
+  /** Transparent pixels were composited onto the background colour. */
+  flattened: boolean;
 }
 
 interface Decoded {
@@ -137,25 +141,28 @@ export async function convertImage(
     const { width, height } = decoded;
     const { canvas, context } = createCanvas(width, height);
     context.drawImage(decoded.source, 0, 0, width, height);
-    const pixels = context.getImageData(0, 0, width, height).data;
+    let pixels = context.getImageData(0, 0, width, height).data;
     const hadTransparency = !isFullyOpaque(pixels);
+    // JPEG has no alpha channel; other formats are flattened only on request.
+    const flatten = hadTransparency && (target === 'jpeg' || options.flattenTransparency);
+    if (flatten) {
+      // Paint the background *behind* the existing pixels.
+      context.globalCompositeOperation = 'destination-over';
+      context.fillStyle = options.jpegBackground;
+      context.fillRect(0, 0, width, height);
+      context.globalCompositeOperation = 'source-over';
+      if (target === 'png') pixels = context.getImageData(0, 0, width, height).data;
+    }
 
     let output: Uint8Array;
     if (target === 'png') {
       output = encodePng(pixels, width, height, { level: options.pngLevel });
     } else if (target === 'jpeg') {
-      if (hadTransparency) {
-        // Paint the background *behind* the existing pixels.
-        context.globalCompositeOperation = 'destination-over';
-        context.fillStyle = options.jpegBackground;
-        context.fillRect(0, 0, width, height);
-        context.globalCompositeOperation = 'source-over';
-      }
       output = await encodeNative(canvas, 'jpeg', options.jpegQuality);
     } else {
       output = await encodeNative(canvas, 'webp', options.webpQuality);
     }
-    return { bytes: output, width, height, hadTransparency };
+    return { bytes: output, width, height, hadTransparency, flattened: flatten };
   } finally {
     decoded.dispose();
   }

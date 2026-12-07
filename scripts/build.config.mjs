@@ -11,6 +11,7 @@ export const scriptEntries = [
  */
 export const pageEntries = [
   { dir: 'src/offscreen', name: 'offscreen', targets: ['chromium'] },
+  { dir: 'src/ui/options', name: 'options', targets: ['chromium', 'firefox'] },
   { dir: 'src/testing', name: 'testing', targets: ['firefox'], devOnly: true },
 ];
 

@@ -86,5 +86,22 @@ async function setSettings(settings: Record<string, unknown>): Promise<void> {
   await api.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
 }
 
-Object.assign(globalThis, { pixlanceHarness: { run, registerMenus, findTab, setSettings } });
+async function notificationCount(): Promise<number> {
+  return Object.keys(await api.notifications.getAll()).length;
+}
+
+async function clearNotifications(): Promise<void> {
+  for (const id of Object.keys(await api.notifications.getAll())) await api.notifications.clear(id);
+}
+
+Object.assign(globalThis, {
+  pixlanceHarness: {
+    run,
+    registerMenus,
+    findTab,
+    setSettings,
+    notificationCount,
+    clearNotifications,
+  },
+});
 document.title = 'Pixlance harness ready';

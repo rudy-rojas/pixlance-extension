@@ -6,19 +6,33 @@
  * firing together) can never create duplicate items. Titles are re-applied when the UI
  * language changes.
  */
-import { IMAGE_ACTIONS, ROOT_MENU_ID, menuIdFor, type ImageAction } from './actions';
+import { MENU_ACTIONS, ROOT_MENU_ID, menuIdFor, type ImageAction } from './actions';
 import type { MessageKey, Translator } from '../localization/i18n';
+import type { QuickDownload } from '../settings/schema';
 
 type ContextMenusApi = Pick<typeof chrome.contextMenus, 'create' | 'removeAll' | 'update'>;
 type RuntimeApi = Pick<typeof chrome.runtime, 'lastError'>;
 
-export const MENU_TITLE_KEYS: Record<ImageAction, MessageKey> = {
+export const MENU_TITLE_KEYS: Record<Exclude<ImageAction, 'quick'>, MessageKey> = {
   original: 'menuOriginal',
   jpg: 'menuJpg',
   png: 'menuPng',
   webp: 'menuWebp',
   info: 'menuInfo',
 };
+
+const QUICK_FORMAT_KEYS: Record<Exclude<QuickDownload, 'off'>, MessageKey> = {
+  original: 'formatOriginal',
+  jpg: 'formatJpg',
+  png: 'formatPng',
+  webp: 'formatWebp',
+};
+
+const QUICK_SEPARATOR_ID = 'pixlance-quick-separator';
+
+function quickTitle(t: Translator, quick: Exclude<QuickDownload, 'off'>): string {
+  return t('menuQuick', { format: t(QUICK_FORMAT_KEYS[quick]) });
+}
 
 const CONTEXTS: chrome.contextMenus.CreateProperties['contexts'] = ['image'];
 
@@ -47,7 +61,8 @@ export function createMenuManager(menus: ContextMenusApi, runtime: RuntimeApi) {
   };
 
   return {
-    register(t: Translator): Promise<void> {
+    /** Rebuilds the menu; `quick` adds the optional "Quick download" entry on top. */
+    register(t: Translator, quick: QuickDownload = 'off'): Promise<void> {
       return enqueue(async () => {
         await menus.removeAll();
         await create(menus, runtime, {
@@ -55,7 +70,21 @@ export function createMenuManager(menus: ContextMenusApi, runtime: RuntimeApi) {
           title: t('menuRoot'),
           contexts: CONTEXTS,
         });
-        for (const action of IMAGE_ACTIONS) {
+        if (quick !== 'off') {
+          await create(menus, runtime, {
+            id: menuIdFor('quick'),
+            parentId: ROOT_MENU_ID,
+            title: quickTitle(t, quick),
+            contexts: CONTEXTS,
+          });
+          await create(menus, runtime, {
+            id: QUICK_SEPARATOR_ID,
+            parentId: ROOT_MENU_ID,
+            type: 'separator',
+            contexts: CONTEXTS,
+          });
+        }
+        for (const action of MENU_ACTIONS) {
           await create(menus, runtime, {
             id: menuIdFor(action),
             parentId: ROOT_MENU_ID,
@@ -69,7 +98,7 @@ export function createMenuManager(menus: ContextMenusApi, runtime: RuntimeApi) {
     retitle(t: Translator): Promise<void> {
       return enqueue(async () => {
         await menus.update(ROOT_MENU_ID, { title: t('menuRoot') });
-        for (const action of IMAGE_ACTIONS) {
+        for (const action of MENU_ACTIONS) {
           await menus.update(menuIdFor(action), { title: t(MENU_TITLE_KEYS[action]) });
         }
       });

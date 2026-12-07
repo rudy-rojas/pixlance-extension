@@ -15,12 +15,13 @@ import { buildRequest, dispatch, type ImageActionRequest } from './actions';
 import { installTestHooks } from './test-hooks';
 import { registerDefaultHandlers } from './handlers';
 import { listenForDownloadCompletion } from '../downloads/manager';
+import { hasHostAccess } from '../browser/permissions';
 
 const menuManager = createMenuManager(api.contextMenus, api.runtime);
 
 async function registerMenus(): Promise<void> {
   const settings = await loadSettings();
-  await menuManager.register(translatorFor(settings.language));
+  await menuManager.register(translatorFor(settings.language), settings.quickDownload);
 }
 
 async function handleMenuClick(
@@ -39,6 +40,12 @@ listenForDownloadCompletion();
 api.runtime.onInstalled.addListener((details) => {
   logger.info(`installed (${details.reason}) on ${TARGET}, v${api.runtime.getManifest().version}`);
   registerMenus().catch((error) => logger.error('menu registration failed', error));
+  // Firefox lets users withhold website access; explain it right after installation (D-11).
+  if (details.reason === 'install') {
+    void hasHostAccess().then((granted) => {
+      if (!granted) void api.runtime.openOptionsPage();
+    });
+  }
 });
 
 api.runtime.onStartup.addListener(() => {
@@ -51,10 +58,16 @@ api.contextMenus.onClicked.addListener((info, tab) => {
   });
 });
 
+// Language or quick-download changes rebuild the menu immediately (no restart needed).
 onSettingsChanged((settings) => {
   menuManager
-    .retitle(translatorFor(settings.language))
-    .catch((error) => logger.warn('menu retitle failed', error));
+    .register(translatorFor(settings.language), settings.quickDownload)
+    .catch((error) => logger.warn('menu update failed', error));
+});
+
+// The toolbar button opens the settings page (decision D-12).
+api.action.onClicked.addListener(() => {
+  api.runtime.openOptionsPage().catch((error) => logger.warn('cannot open settings', error));
 });
 
 installTestHooks({ registerMenus, handleMenuClick });

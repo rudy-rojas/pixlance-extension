@@ -5,7 +5,10 @@
 import { PixlanceError } from '../shared/errors';
 import { parseSourceUrl } from '../shared/url';
 
-export const IMAGE_ACTIONS = ['original', 'jpg', 'png', 'webp', 'info'] as const;
+/** The five standard menu entries required by spec §6.1, in menu order. */
+export const MENU_ACTIONS = ['original', 'jpg', 'png', 'webp', 'info'] as const;
+/** All actions, including the optional "Quick download" entry (decision D-25). */
+export const IMAGE_ACTIONS = [...MENU_ACTIONS, 'quick'] as const;
 export type ImageAction = (typeof IMAGE_ACTIONS)[number];
 
 export interface ImageActionRequest {

@@ -1,26 +1,36 @@
 /**
  * Wires each menu action to its feature module and to user feedback.
  */
-import { registerActionHandler, type ImageAction } from './actions';
+import { registerActionHandler, type ImageAction, type ImageActionRequest } from './actions';
 import { logger } from '../shared/logger';
 import { toPixlanceError } from '../shared/errors';
 import { loadSettings } from '../settings/store';
+import { filenameSuffixFor, type Settings } from '../settings/schema';
 import { conversionOptions } from '../settings/quality';
 import { translatorFor } from '../localization/runtime';
 import { errorMessageKey, type Translator } from '../localization/i18n';
 import { feedback } from '../downloads/feedback';
-import { downloadConverted, downloadOriginal, type DownloadOutcome } from '../downloads/original';
+import {
+  downloadConverted,
+  downloadOriginal,
+  type DownloadOutcome,
+  type DownloadPreferences,
+} from '../downloads/original';
 import type { ConversionTarget } from '../image/convert';
 
-/** Runs an action with badge feedback; errors are reported to the user, not rethrown. */
-async function runWithFeedback(t: Translator, task: () => Promise<string>): Promise<void> {
+/** Runs an action with feedback; errors are reported to the user, not rethrown. */
+async function runWithFeedback(
+  t: Translator,
+  settings: Settings,
+  task: () => Promise<string>,
+): Promise<void> {
   await feedback.working(t);
   try {
-    await feedback.success(t, await task());
+    await feedback.success(t, await task(), settings.notifications);
   } catch (error) {
     const failure = toPixlanceError(error);
     logger.warn(`action failed [${failure.code}]: ${failure.message}`);
-    await feedback.error(t, t(errorMessageKey(failure.code)));
+    await feedback.error(t, t(errorMessageKey(failure.code)), settings.notifications);
   }
 }
 
@@ -35,41 +45,55 @@ export function describeOutcome(t: Translator, outcome: DownloadOutcome): string
   return t('feedbackSaved', params);
 }
 
-const CONVERSION_TARGETS: Record<Extract<ImageAction, 'jpg' | 'png' | 'webp'>, ConversionTarget> = {
+export function preferencesFrom(settings: Settings): DownloadPreferences {
+  return {
+    saveAs: settings.saveAs,
+    filenameSuffix: filenameSuffixFor(settings),
+    asciiFilenames: settings.asciiFilenames,
+    conflictAction: settings.conflictAction,
+    browserFallback: settings.browserFallback,
+  };
+}
+
+type DownloadAction = Extract<ImageAction, 'original' | 'jpg' | 'png' | 'webp'>;
+
+const CONVERSION_TARGETS: Record<Exclude<DownloadAction, 'original'>, ConversionTarget> = {
   jpg: 'jpeg',
   png: 'png',
   webp: 'webp',
 };
 
-export function registerDefaultHandlers(): void {
-  registerActionHandler('original', async (request) => {
-    const settings = await loadSettings();
-    const t = translatorFor(settings.language);
-    await runWithFeedback(t, async () =>
-      describeOutcome(t, await downloadOriginal(request, { saveAs: false, filenameSuffix: '' })),
-    );
-  });
-
-  for (const [action, target] of Object.entries(CONVERSION_TARGETS)) {
-    registerActionHandler(action as ImageAction, async (request) => {
-      const settings = await loadSettings();
-      const t = translatorFor(settings.language);
-      await runWithFeedback(t, async () =>
-        describeOutcome(
-          t,
-          await downloadConverted(
+async function performDownload(request: ImageActionRequest, action: DownloadAction) {
+  const settings = await loadSettings();
+  const t = translatorFor(settings.language);
+  await runWithFeedback(t, settings, async () => {
+    const preferences = preferencesFrom(settings);
+    const outcome =
+      action === 'original'
+        ? await downloadOriginal(request, preferences)
+        : await downloadConverted(
             request,
             {
-              target,
+              target: CONVERSION_TARGETS[action],
               skipIfSameFormat: settings.skipSameFormat,
               options: conversionOptions(settings),
             },
-            { saveAs: false, filenameSuffix: '' },
-          ),
-        ),
-      );
-    });
+            preferences,
+          );
+    return describeOutcome(t, outcome);
+  });
+}
+
+export function registerDefaultHandlers(): void {
+  for (const action of ['original', 'jpg', 'png', 'webp'] as const) {
+    registerActionHandler(action, (request) => performDownload(request, action));
   }
+
+  // "Quick download" uses the format chosen in settings (decision D-25).
+  registerActionHandler('quick', async (request) => {
+    const { quickDownload } = await loadSettings();
+    if (quickDownload !== 'off') await performDownload(request, quickDownload);
+  });
 
   registerActionHandler('info', async (request) => {
     logger.info(`action "info" requested for ${request.srcUrl.slice(0, 120)}`);

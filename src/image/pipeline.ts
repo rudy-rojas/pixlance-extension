@@ -21,6 +21,7 @@ interface JobBase {
   srcUrl: string;
   prefetched?: PrefetchedSource;
   filenameSuffix?: string;
+  asciiFilenames?: boolean;
 }
 
 export interface OriginalJob extends JobBase {
@@ -131,7 +132,7 @@ function fileResult(
       srcUrl: job.srcUrl,
     },
     output.format.extension,
-    { suffix: job.filenameSuffix },
+    { suffix: job.filenameSuffix, ascii: job.asciiFilenames },
   );
   return {
     ok: true,
@@ -178,7 +179,7 @@ async function runConvert(job: ConvertJob): Promise<FileResult> {
       converted: true,
       width: output.width,
       height: output.height,
-      flattened: job.target === 'jpeg' && output.hadTransparency,
+      flattened: output.flattened,
     },
   );
 }

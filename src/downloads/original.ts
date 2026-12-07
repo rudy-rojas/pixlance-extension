@@ -38,6 +38,10 @@ const BROWSER_FALLBACK_CODES: ReadonlySet<ErrorCode> = new Set([
 export interface DownloadPreferences {
   saveAs: boolean;
   filenameSuffix: string;
+  asciiFilenames: boolean;
+  conflictAction: 'uniquify' | 'overwrite';
+  /** Allow the browser to download the URL itself when Pixlance cannot read it. */
+  browserFallback: boolean;
 }
 
 export interface DownloadOutcome {
@@ -65,6 +69,7 @@ async function save(result: FileResult, preferences: DownloadPreferences): Promi
     url: result.objectUrl,
     filename: result.filename,
     saveAs: preferences.saveAs,
+    conflictAction: preferences.conflictAction,
     release: true,
   });
 }
@@ -77,14 +82,19 @@ export async function downloadOriginal(
     kind: 'original',
     srcUrl: request.srcUrl,
     filenameSuffix: preferences.filenameSuffix,
+    asciiFilenames: preferences.asciiFilenames,
   });
   if (result.ok) {
     await save(result, preferences);
     return { mode: 'file', result };
   }
   const isHttp = /^https?:/.test(request.srcUrl);
-  if (isHttp && BROWSER_FALLBACK_CODES.has(result.code)) {
-    await startDownload({ url: request.srcUrl, saveAs: preferences.saveAs });
+  if (preferences.browserFallback && isHttp && BROWSER_FALLBACK_CODES.has(result.code)) {
+    await startDownload({
+      url: request.srcUrl,
+      saveAs: preferences.saveAs,
+      conflictAction: preferences.conflictAction,
+    });
     return { mode: 'browser' };
   }
   throw new PixlanceError(result.code, result.message);
@@ -105,6 +115,7 @@ export async function downloadConverted(
     kind: 'convert',
     srcUrl: request.srcUrl,
     filenameSuffix: preferences.filenameSuffix,
+    asciiFilenames: preferences.asciiFilenames,
     ...conversion,
   });
   if (!result.ok) throw new PixlanceError(result.code, result.message);

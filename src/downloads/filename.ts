@@ -15,7 +15,18 @@ export const FALLBACK_BASENAME = 'image';
 export interface FilenameOptions {
   /** Appended to the base name, e.g. "-pixlance". Empty for none. */
   suffix?: string;
+  /** Transliterate to ASCII (accents removed, other characters replaced). */
+  ascii?: boolean;
   now?: Date;
+}
+
+/** "Café Ñandú 写真" → "Cafe Nandu __". Keeps names portable across file systems and tools. */
+export function toAsciiName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/ß/g, 'ss')
+    .replace(/[^\x20-\x7e]/g, '_');
 }
 
 /** Parses RFC 6266 Content-Disposition, preferring the UTF-8 `filename*` form. */
@@ -109,5 +120,14 @@ export function buildFilename(
 ): string {
   const suffix = sanitizeBaseName(options.suffix ?? '');
   const safeExtension = extension.toLowerCase().replace(/[^a-z0-9]/g, '') || 'img';
-  return `${baseNameFor(source, options.now)}${suffix}.${safeExtension}`;
+  let base = baseNameFor(source, options.now);
+  if (options.ascii) {
+    const ascii = sanitizeBaseName(toAsciiName(base));
+    // A name made only of replacement characters ("__") is meaningless: use the fallback.
+    base = /[a-z0-9]/i.test(ascii)
+      ? ascii
+      : `${FALLBACK_BASENAME}-${timestamp(options.now ?? new Date())}`;
+  }
+  const finalSuffix = options.ascii ? sanitizeBaseName(toAsciiName(suffix)) : suffix;
+  return `${base}${finalSuffix}.${safeExtension}`;
 }

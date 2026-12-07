@@ -49,7 +49,11 @@ describe('quality presets', () => {
       pngLevel: 6,
       jpegBackground: '#ffffff',
       svgScale: 1,
+      flattenTransparency: false,
     });
+    expect(
+      conversionOptions({ ...DEFAULT_SETTINGS, preserveTransparency: false }).flattenTransparency,
+    ).toBe(true);
     expect(conversionOptions({ ...DEFAULT_SETTINGS, pngCompression: 'smallest' }).pngLevel).toBe(9);
     expect(conversionOptions({ ...DEFAULT_SETTINGS, pngCompression: 'fast' }).pngLevel).toBe(3);
   });

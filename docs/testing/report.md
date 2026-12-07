@@ -100,3 +100,36 @@ settings fall back to defaults (identical output to Balanced).
 Finding: on noise-like photographic data, zlib level 9 is not guaranteed to be smaller than
 level 3 (observed +3 bytes on 104 KB). The UI describes "Smallest" as usually smaller, with
 gains depending on the image.
+
+## Phase 6 — settings interface (2026-12-07)
+
+| Check                         | Result     | Evidence                                                                                                          |
+| ----------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| Unit tests                    | ✅ 99/99   | defaults, enum/boolean/suffix validation, ASCII transliteration incl. fallback for names with no Latin characters |
+| Browser suites (all projects) | ✅ 241/241 | Chromium, Edge 158, Brave 158, Firefox 161                                                                        |
+
+Settings page (Chromium family, 11 tests each): five sections, version shown, every control
+has an accessible name; Balanced default; custom quality fields shown only for Custom;
+out-of-range quality and invalid suffix rejected with `aria-invalid`, inline error and an
+announced "Not saved" status, and nothing stored; valid values saved immediately; language
+switches the page instantly (`lang` attribute updated); toggles/colour/selects persisted;
+two-step reset restores defaults; keyboard-only operation; no horizontal scroll at 380 px;
+own typography (regression test for Chromium's injected option-page stylesheet); settings
+survive a full browser restart (same profile relaunched).
+
+Settings page (Firefox): renders all sections and version, validates and saves custom
+quality, switches language, shows website-access status. In this automated headless tab
+keystrokes do not reach inputs, so values are set programmatically and a `change` event is
+dispatched (same validation/save path); real typing is covered on Chromium/Edge/Brave.
+
+Behaviour of settings in all four browsers (6 scenarios): filename suffix, ASCII names,
+flattening transparency for PNG/WebP with a chosen background, quick download in the
+configured format (and original), notifications off/errors/all, browser fallback on/off.
+
+Not automatable (manual checklist, Phase 9): toolbar button opening the settings page,
+"Ask where to save" dialog, overwrite conflict action on Chromium (Playwright renames
+downloads), Firefox website-access grant prompt.
+
+Visual review: screenshots of the page in light/dark, desktop/narrow, English/Spanish
+(`scripts/screenshot-options.mjs`) revealed Chromium's default option-page stylesheet
+shrinking labels to 11.25 px; fixed by declaring typography on `body`.
