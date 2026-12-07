@@ -20,7 +20,9 @@ test.describe('settings page', () => {
     await page.locator('body[data-ready="true"]').waitFor();
   });
 
-  test('shows the five sections, the version and labelled controls', async ({ page }) => {
+  test('shows the six sections, the version, the repository and labelled controls', async ({
+    page,
+  }) => {
     await expect(page).toHaveTitle('Pixlance settings');
     await expect(page.locator('section h2')).toHaveText([
       'General',
@@ -28,9 +30,20 @@ test.describe('settings page', () => {
       'Format conversion',
       'Language',
       'Advanced',
+      'About',
     ]);
     const version = await page.evaluate(() => chrome.runtime.getManifest().version);
     await expect(page.locator('#version')).toHaveText(version);
+    const homepage = await page.evaluate(() => chrome.runtime.getManifest().homepage_url);
+    expect(homepage).toBe('https://github.com/rudy-rojas/pixlance-extension');
+    const repository = page.locator('#repository');
+    await expect(repository).toHaveAttribute('href', homepage!);
+    await expect(repository).toHaveAttribute('target', '_blank');
+    await expect(repository).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(repository).toHaveText('github.com/rudy-rojas/pixlance-extension');
+    await expect(page.locator('#copyright')).toHaveText(
+      '© 2026 Rudy Rojas Gutierrez · MIT License',
+    );
     // Every form control has an accessible name.
     const unnamed = await page.evaluate(
       () =>

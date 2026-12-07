@@ -133,5 +133,10 @@
   "infoDataUrl": "Incrustada en la página (URL data:)",
   "infoBlobUrl": "Generada por la página (URL blob:)",
   "infoMismatch": "Este archivo es en realidad {format}, aunque su dirección o el tipo declarado por el servidor indiquen otra cosa.",
-  "infoClose": "Cerrar"
+  "infoClose": "Cerrar",
+  "navAbout": "Acerca de",
+  "aboutIntro": "Pixlance es software libre y de código abierto bajo la licencia MIT. Funciona por completo en tu dispositivo y no recopila datos.",
+  "repositoryLabel": "Código fuente",
+  "repositoryHelp": "El código, las notas de versión, los reportes de problemas y las contribuciones están en GitHub.",
+  "copyrightNotice": "© 2026 Rudy Rojas Gutierrez · Licencia MIT"
 }

@@ -67,7 +67,10 @@ settings never affect "Download Original".
   PNG/WebP, SVG resolution.
 - **Language:** automatic (browser language) or a fixed language (English, Español).
 - **Advanced:** what to do when a file name already exists, basic-Latin file names, browser
-  fallback for unreadable originals, website access, reset to defaults, version.
+  fallback for unreadable originals, website access, reset to defaults.
+- **About:** installed version and a link to the source code on GitHub
+  (<https://github.com/rudy-rojas/pixlance-extension>), where release notes are published
+  and problems can be reported.
 
 Changes are saved immediately and take effect without restarting the browser.
 

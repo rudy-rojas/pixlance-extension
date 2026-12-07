@@ -229,6 +229,13 @@ const SECTIONS: Section[] = [
       },
       { kind: 'custom', render: (t) => renderHostAccess(t) },
       { kind: 'custom', render: (t) => renderReset(t) },
+    ],
+  },
+  {
+    id: 'about',
+    title: 'navAbout',
+    intro: 'aboutIntro',
+    fields: [
       {
         kind: 'custom',
         render: (t) =>
@@ -239,9 +246,34 @@ const SECTIONS: Section[] = [
             el('span', { id: 'version' }, api.runtime.getManifest().version),
           ),
       },
+      { kind: 'custom', render: (t) => renderRepository(t) },
+      {
+        kind: 'custom',
+        render: (t) => el('p', { id: 'copyright', className: 'summary' }, t('copyrightNotice')),
+      },
     ],
   },
 ];
+
+/**
+ * Link to the project's source code. The address comes from the manifest's homepage_url
+ * (one place to change it, and no remote URL in the code bundles).
+ */
+function renderRepository(t: Translator): Node {
+  const url = api.runtime.getManifest().homepage_url;
+  if (!url || !/^https:\/\//.test(url)) return document.createDocumentFragment();
+  return el(
+    'div',
+    { className: 'field' },
+    el('span', { className: 'label' }, t('repositoryLabel')),
+    el(
+      'a',
+      { id: 'repository', href: url, target: '_blank', rel: 'noopener noreferrer' },
+      url.replace(/^https:\/\//, ''),
+    ),
+    el('p', { className: 'help' }, t('repositoryHelp')),
+  );
+}
 
 let settings: Settings = { ...DEFAULT_SETTINGS };
 let t: Translator = createTranslator('en');

@@ -36,7 +36,7 @@ const stored = () =>
     `return (await browser.storage.sync.get('pixlance.settings'))['pixlance.settings'] ?? {};`,
   );
 
-test('renders all sections with the version', async () => {
+test('renders all sections with the version and the repository', async () => {
   const { driver } = session;
   expect(await driver.getTitle()).toBe('Pixlance settings');
   const headings = await driver.findElements(By.css('section h2'));
@@ -46,8 +46,17 @@ test('renders all sections with the version', async () => {
     'Format conversion',
     'Language',
     'Advanced',
+    'About',
   ]);
   expect(await driver.findElement(By.id('version')).getText()).toMatch(/^\d+\.\d+\.\d+$/);
+  const repository = await driver.findElement(By.id('repository'));
+  expect(await repository.getAttribute('href')).toBe(
+    'https://github.com/rudy-rojas/pixlance-extension',
+  );
+  expect(await repository.getText()).toBe('github.com/rudy-rojas/pixlance-extension');
+  expect(await driver.findElement(By.id('copyright')).getText()).toBe(
+    '© 2026 Rudy Rojas Gutierrez · MIT License',
+  );
 });
 
 test('validates and saves custom quality', async () => {
