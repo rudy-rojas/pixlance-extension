@@ -3,7 +3,7 @@
  * triggers the "Image Information" action and returns what the window displays.
  */
 import { expect } from '@playwright/test';
-import { fixtureBytes } from './server';
+import { fixtureBytes, largeImages } from './server';
 
 export interface InfoView {
   /** data-info id → displayed text. */
@@ -94,6 +94,14 @@ export const INFO_SCENARIOS: Array<[string, (runner: InfoRunner) => Promise<void
       expect(view.fields.source).toBe('Embedded in the page (data URL)');
       expect(view.fields.filename).toBe(UNKNOWN);
       expect(view.fields.dimensions).toBe('64 × 48 px');
+    },
+  ],
+  [
+    'multi-megabyte data: URL (too long to pass in a window address)',
+    async (runner) => {
+      const png = (await largeImages())['noise.png']!;
+      const view = await runner.open(`data:image/png;base64,${png.toString('base64')}`);
+      expect(view.fields).toMatchObject({ format: 'PNG', dimensions: '1400 × 1000 px' });
     },
   ],
   [

@@ -163,3 +163,45 @@ Large images (Chromium family and Firefox): 20-megapixel JPEG converted to WebP 
 conversion with a clear "too large" message while its original is still saved
 byte-identical; after three 20 MP downloads the offscreen document holds 0 object URLs
 (memory released).
+
+## Phase 9 — comprehensive testing and optimization (2026-12-07)
+
+Final automated run on the development build:
+
+| Suite                                                   | Passed | Failed | Skipped | Flaky |
+| ------------------------------------------------------- | ------ | ------ | ------- | ----- |
+| Unit (Vitest)                                           | 128    | 0      | 0       | 0     |
+| Playwright Chromium (Chromium 159.0.8154.6, build 1255) | 80     | 0      | 0       | 0     |
+| Microsoft Edge 158.0.4370.61                            | 80     | 0      | 0       | 0     |
+| Brave 158.1.100.62 (Chromium 158.0.8127.108)            | 80     | 0      | 0       | 0     |
+| Mozilla Firefox 161.0.1                                 | 68     | 0      | 0       | 0     |
+
+Production build (`npm run build:prod`):
+
+| Check                                                                                                                                                                                                                 | Result                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Bundle audit (`npm run check:bundle`): no test hooks, no testing page, no source maps, no eval/Function/innerHTML/document.write, no remote URLs, exact permission set, no CSP/web-accessible/external messaging keys | ✅ (after fixing leaked dev hooks) |
+| `web-ext lint` on production Firefox build                                                                                                                                                                            | ✅ 0 errors, 0 warnings, 0 notices |
+| Loads with running background in Playwright Chromium 159, Edge 158, Brave 158                                                                                                                                         | ✅                                 |
+| Installs in Firefox 161.0.1                                                                                                                                                                                           | ✅                                 |
+
+Required format coverage (spec §12 Phase 9): JPG ✅, PNG with transparency ✅, WebP ✅,
+AVIF ✅, GIF (static and animated) ✅, SVG ✅, large images (20 MP; 20000 px wide) ✅,
+extensionless URLs ✅, query parameters ✅, redirects ✅, invalid files (truncated PNG, HTML,
+random bytes) ✅, unsupported formats (TIFF conversion) ✅, `blob:` ✅ and `data:` (incl.
+multi-megabyte) ✅ URLs — each in Chromium, Edge, Brave and Firefox.
+
+Defects found and fixed in this phase:
+
+1. Development test hooks were shipped in production bundles → now compiled out; enforced
+   by the bundle audit.
+2. Image Information passed the image URL in the window address; multi-megabyte `data:` URLs
+   would exceed URL limits → hand-off through `storage.session`; the page re-validates the
+   URL scheme.
+3. Missing website access (Firefox) produced a generic network error → now reports
+   `permission_required` pointing to the setting (automated test with the permission
+   removed); originals still download through the browser fallback.
+
+Reviews: `docs/architecture/security-review.md` (security, permissions, performance,
+memory). Not automatable: `docs/testing/manual-checklist.md` (19 items), to be executed by
+the user on each browser; results are not claimed here.

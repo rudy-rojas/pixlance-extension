@@ -12,6 +12,19 @@ export interface LargeRunner {
 
 export const LARGE_SCENARIOS: Array<[string, (runner: LargeRunner) => Promise<void>]> = [
   [
+    'multi-megabyte data: URL original is saved byte-identical',
+    async (runner) => {
+      const png = (await largeImages())['noise.png']!;
+      expect(png.length).toBeGreaterThan(3_000_000);
+      const outcome = await runner.run(
+        'original',
+        `data:image/png;base64,${png.toString('base64')}`,
+      );
+      expect(outcome.download?.state).toBe('complete');
+      expect(readFileSync(outcome.download!.path).equals(png)).toBe(true);
+    },
+  ],
+  [
     '20-megapixel photo converts to WebP and PNG at full size',
     async (runner) => {
       const started = Date.now();

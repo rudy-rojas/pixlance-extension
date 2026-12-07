@@ -70,4 +70,7 @@ api.action.onClicked.addListener(() => {
   api.runtime.openOptionsPage().catch((error) => logger.warn('cannot open settings', error));
 });
 
-installTestHooks({ registerMenus, handleMenuClick, menuTitles: () => menuManager.titles() });
+// Development builds only; the whole block is removed from production bundles.
+if (__DEV__) {
+  installTestHooks({ registerMenus, handleMenuClick, menuTitles: () => menuManager.titles() });
+}

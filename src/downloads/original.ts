@@ -10,6 +10,7 @@
  * Conversions (spec §6.3) use steps 1–2; they need the bytes, so step 3 does not apply.
  */
 import { processingHost } from '../browser/processing-host';
+import { hasHostAccess } from '../browser/permissions';
 import { PixlanceError, type ErrorCode } from '../shared/errors';
 import type { ImageActionRequest } from '../background/actions';
 import type { FileResult, Job, JobResult } from '../image/pipeline';
@@ -61,7 +62,13 @@ export async function runWithPageFallback(
     const prefetched = await fetchFromPage(request);
     if (prefetched) result = await processingHost.run({ ...job, prefetched });
   }
-  return result ?? { ok: false, code: 'fetch_failed', message: 'The image could not be read.' };
+  result ??= { ok: false, code: 'fetch_failed', message: 'The image could not be read.' };
+  // Without website access (possible in Firefox) reads fail for that reason: say so, so the
+  // user is pointed to the setting that fixes it instead of a generic network error.
+  if (!result.ok && result.code === 'fetch_failed' && !(await hasHostAccess())) {
+    return { ok: false, code: 'permission_required', message: 'Website access not granted.' };
+  }
+  return result;
 }
 
 async function save(result: FileResult, preferences: DownloadPreferences): Promise<void> {

@@ -27,8 +27,12 @@ export interface TestMessage {
   args: unknown[];
 }
 
+/**
+ * Must be called inside an `if (__DEV__)` block: esbuild then removes the call and, with no
+ * remaining references, this whole module from production bundles (verified by
+ * scripts/check-bundle.mjs).
+ */
 export function installTestHooks(hooks: TestHooks): void {
-  if (!__DEV__) return;
   (globalThis as typeof globalThis & { __pixlanceTest?: TestHooks }).__pixlanceTest = hooks;
   api.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     const test = message as Partial<TestMessage> | null;

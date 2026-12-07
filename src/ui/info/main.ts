@@ -1,6 +1,7 @@
 /**
- * Image Information window (spec §6.5, decision D-13). Receives the right-clicked image URL
- * (and its tab/frame) in the query string, reads the image locally and lists its properties.
+ * Image Information window (spec §6.5, decision D-13). Receives a request id in the query
+ * string, takes the stored request (image URL, tab, frame) from session storage, reads the
+ * image locally and lists its properties.
  */
 import { createTranslator, errorMessageKey, type MessageKey } from '../../localization/i18n';
 import { activeLanguage } from '../../localization/runtime';
@@ -10,6 +11,8 @@ import { fetchFromPage } from '../../downloads/page-source';
 import { inspectImage, type ImageInfo, type TriState } from '../../image/inspect';
 import { toPixlanceError, type ErrorCode } from '../../shared/errors';
 import { formatBytes } from '../../shared/bytes';
+import { parseSourceUrl } from '../../shared/url';
+import { takeInfoRequest } from '../../background/info';
 import { clear, el } from '../dom';
 
 /** Errors after which reading the image from its page may still work. */
@@ -28,20 +31,13 @@ interface Params {
   pageUrl?: string;
 }
 
-function readParams(): Params | undefined {
-  const query = new URLSearchParams(location.search);
-  const src = query.get('src');
-  if (!src) return undefined;
-  const number = (name: string) => {
-    const value = query.get(name);
-    return value !== null && /^\d+$/.test(value) ? Number(value) : undefined;
-  };
-  return {
-    src,
-    tabId: number('tab'),
-    frameId: number('frame'),
-    pageUrl: query.get('page') ?? undefined,
-  };
+async function readParams(): Promise<Params | undefined> {
+  const id = new URLSearchParams(location.search).get('id');
+  const request = id ? await takeInfoRequest(id) : undefined;
+  if (!request) return undefined;
+  // Same validation as the context menu: only http(s), data: and blob: sources.
+  const src = parseSourceUrl(request.srcUrl).href;
+  return { src, tabId: request.tabId, frameId: request.frameId, pageUrl: request.pageUrl };
 }
 
 async function loadImage(params: Params): Promise<SourceData> {
@@ -79,7 +75,7 @@ async function main(): Promise<void> {
   document.documentElement.lang = language;
   document.title = t('infoTitle');
   const root = document.getElementById('app')!;
-  const params = readParams();
+  const params = await readParams().catch(() => undefined);
 
   const header = el('h1', {}, t('infoTitle'));
   const status = el('p', { id: 'info-status', role: 'status' }, t('infoLoading'));

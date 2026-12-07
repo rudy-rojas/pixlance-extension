@@ -12,6 +12,8 @@
     "build": "node scripts/build.mjs",
     "build:chromium": "node scripts/build.mjs --target=chromium",
     "build:firefox": "node scripts/build.mjs --target=firefox",
+    "build:prod": "node scripts/build.mjs --production",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "dev": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",

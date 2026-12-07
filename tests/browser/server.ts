@@ -112,6 +112,8 @@ export async function largeImages(): Promise<Record<string, Buffer>> {
   largeCache = {
     // 20 megapixels: realistic camera-sized photo.
     'large.jpg': await noise(5000, 4000).jpeg({ quality: 85 }).toBuffer(),
+    // Multi-megabyte PNG used as a data: URL (beyond URL length limits of windows/tabs).
+    'noise.png': await noise(1400, 1000).png().toBuffer(),
     // Wider than the 16384 px canvas limit.
     'too-wide.png': await sharp({
       create: { width: 20000, height: 64, channels: 3, background: '#3366cc' },
