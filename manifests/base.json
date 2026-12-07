@@ -17,5 +17,6 @@
       "32": "icons/icon-32.png"
     }
   },
-  "permissions": ["contextMenus", "storage"]
+  "permissions": ["activeTab", "contextMenus", "downloads", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"]
 }

@@ -8,6 +8,7 @@
  */
 import en from './locales/en.json';
 import es from './locales/es.json';
+import type { ErrorCode } from '../shared/errors';
 
 export type MessageKey = keyof typeof en;
 export type Catalog = Record<MessageKey, string>;
@@ -43,6 +44,11 @@ export function formatMessage(template: string, params?: MessageParams): string 
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in params ? String(params[name]) : match,
   );
+}
+
+/** Catalog key holding the user-facing message for an error code. */
+export function errorMessageKey(code: ErrorCode): MessageKey {
+  return `error_${code}` as MessageKey;
 }
 
 export function createTranslator(language: Language): Translator {

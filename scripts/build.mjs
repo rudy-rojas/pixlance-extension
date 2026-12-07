@@ -25,6 +25,9 @@ if (requestedTarget && !TARGETS.includes(requestedTarget)) {
 }
 const targets = requestedTarget ? [requestedTarget] : TARGETS;
 
+const pagesFor = (target) =>
+  pageEntries.filter((p) => p.targets.includes(target) && !(production && p.devOnly));
+
 const readJson = async (file) => JSON.parse(await readFile(path.join(root, file), 'utf8'));
 
 async function writeLocales(outDir) {
@@ -60,7 +63,7 @@ async function writeStatic(target, outDir) {
     filter: (src) => !src.endsWith('.svg'),
   });
   await writeLocales(outDir);
-  for (const page of pageEntries.filter((p) => p.targets.includes(target))) {
+  for (const page of pagesFor(target)) {
     const pageOut = path.join(outDir, page.name);
     await mkdir(pageOut, { recursive: true });
     for (const asset of ['index.html', 'style.css']) {
@@ -75,9 +78,7 @@ function esbuildOptions(target, outDir) {
     ...scriptEntries
       .filter((e) => e.targets.includes(target))
       .map((e) => ({ in: e.in, out: e.out })),
-    ...pageEntries
-      .filter((p) => p.targets.includes(target))
-      .map((p) => ({ in: `${p.dir}/main.ts`, out: `${p.name}/main` })),
+    ...pagesFor(target).map((p) => ({ in: `${p.dir}/main.ts`, out: `${p.name}/main` })),
   ];
   return {
     absWorkingDir: root,

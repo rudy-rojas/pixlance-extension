@@ -1,6 +1,7 @@
 /**
- * Playwright fixtures that launch Chromium with the built Pixlance extension loaded and
- * expose its background service worker and id.
+ * Playwright fixtures that launch a Chromium-based browser with the built Pixlance extension
+ * loaded and expose its background service worker and id. By default Playwright's Chromium
+ * is used; projects can point `extensionBrowserPath` at an installed Edge or Brave.
  */
 import { test as base, chromium, type BrowserContext, type Worker } from '@playwright/test';
 import path from 'node:path';
@@ -9,25 +10,33 @@ import os from 'node:os';
 
 export const CHROMIUM_DIST = path.resolve('dist/chromium');
 
+export type ExtensionOptions = { extensionBrowserPath: string | undefined };
+
 type ExtensionFixtures = {
   context: BrowserContext;
   serviceWorker: Worker;
   extensionId: string;
 };
 
-export const test = base.extend<ExtensionFixtures>({
-  // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
+export const test = base.extend<ExtensionFixtures & ExtensionOptions>({
+  extensionBrowserPath: [undefined, { option: true }],
+  context: async ({ extensionBrowserPath }, use) => {
     const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'pixlance-pw-'));
     const context = await chromium.launchPersistentContext(userDataDir, {
-      channel: 'chromium',
+      ...(extensionBrowserPath
+        ? { executablePath: extensionBrowserPath, ignoreDefaultArgs: ['--disable-extensions'] }
+        : { channel: 'chromium' }),
       args: [`--disable-extensions-except=${CHROMIUM_DIST}`, `--load-extension=${CHROMIUM_DIST}`],
     });
     await use(context);
     await context.close();
   },
   serviceWorker: async ({ context }, use) => {
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    const worker =
+      context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
+      (await context.waitForEvent('serviceworker', {
+        predicate: (w) => w.url().startsWith('chrome-extension://'),
+      }));
     await use(worker);
   },
   extensionId: async ({ serviceWorker }, use) => {

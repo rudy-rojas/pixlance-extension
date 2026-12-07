@@ -150,3 +150,19 @@ Chromium 116 (offscreen + `runtime.getContexts`), Firefox 140 ESR
 ## D-20 Commits
 
 One-line Conventional Commits, English, no trailers (spec §14 overrides tool defaults).
+
+## D-21 Automated cross-browser verification
+
+**Decision:** The Chromium suite runs on Playwright's Chromium and on the installed Edge and
+Brave (which still honour `--load-extension`). Firefox runs through WebDriver (geckodriver via
+Selenium Manager) with the Firefox build installed as a temporary add-on; a development-only
+harness page (`src/testing`, excluded from production builds) asks the background, through
+runtime messaging, to execute the same code path as a menu click.
+**Why:** Native context menus cannot be clicked by automation, and branded Chrome ≥ 137
+ignores `--load-extension`; this gives real-browser evidence without mocks.
+
+## D-22 HTTP errors never trigger the browser-download fallback
+
+**Decision:** Network/permission failures may fall back to `downloads.download(srcUrl)`;
+HTTP error statuses (`http_error`) may not.
+**Why:** The browser would otherwise save the server's error page under an image name.

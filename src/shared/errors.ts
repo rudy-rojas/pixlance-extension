@@ -6,6 +6,7 @@ export const ERROR_CODES = [
   'unsupported_source',
   'invalid_url',
   'fetch_failed',
+  'http_error',
   'access_denied',
   'not_an_image',
   'unknown_format',

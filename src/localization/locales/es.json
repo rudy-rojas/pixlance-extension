@@ -6,5 +6,21 @@
   "menuJpg": "Descargar como JPG",
   "menuPng": "Descargar como PNG",
   "menuWebp": "Descargar como WebP",
-  "menuInfo": "Información de la imagen"
+  "menuInfo": "Información de la imagen",
+  "feedbackWorking": "Pixlance: procesando imagen…",
+  "feedbackSaved": "Pixlance: guardado {filename}",
+  "feedbackSavedByBrowser": "Pixlance: el navegador está descargando el archivo original",
+  "error_unsupported_source": "Este elemento no ofrece una imagen que Pixlance pueda descargar.",
+  "error_invalid_url": "La dirección de la imagen no es válida.",
+  "error_fetch_failed": "No se pudo cargar la imagen. Revisa tu conexión o recarga la página.",
+  "error_http_error": "El sitio web devolvió un error en lugar de la imagen.",
+  "error_access_denied": "El sitio web denegó el acceso a esta imagen.",
+  "error_not_an_image": "La dirección no devolvió una imagen (el servidor puede haber enviado una página de error).",
+  "error_unknown_format": "No se pudo identificar con fiabilidad el formato de la imagen, así que no se guardó nada.",
+  "error_too_large": "La imagen es demasiado grande para procesarla de forma segura.",
+  "error_decode_failed": "El navegador no pudo decodificar la imagen.",
+  "error_encode_failed": "El navegador no pudo crear la imagen convertida.",
+  "error_download_failed": "El navegador no pudo iniciar la descarga.",
+  "error_permission_required": "Pixlance necesita permiso para leer imágenes en los sitios web. Abre los ajustes de Pixlance para concederlo.",
+  "error_internal": "Algo salió mal en Pixlance. Inténtalo de nuevo."
 }
