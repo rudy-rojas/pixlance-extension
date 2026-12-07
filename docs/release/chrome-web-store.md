@@ -6,7 +6,8 @@ Package: `release/pixlance-<version>-chrome.zip` (Chromium build, manifest at th
    account verification are required — not done by this project).
 2. _New item_ → upload the ZIP.
 3. **Store listing:** name, short and detailed descriptions, category and assets from
-   `store-listing.md`; add English and Spanish listings.
+   `store-listing.md`; add English and Spanish listings. Homepage URL:
+   <https://github.com/rudy-rojas/pixlance-extension>; support URL: its `/issues` page.
 4. **Privacy practices:** single purpose, permission justifications, "No" for remote code,
    data usage: none collected; certify compliance. Provide the privacy policy text.
 5. **Distribution:** public or unlisted, regions.

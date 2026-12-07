@@ -30,6 +30,28 @@ const pagesFor = (target) =>
 
 const readJson = async (file) => JSON.parse(await readFile(path.join(root, file), 'utf8'));
 
+/** Bundled runtime dependencies whose licenses require their notice in every copy. */
+const BUNDLED_DEPENDENCIES = ['fflate'];
+
+/** Pixlance's license plus the notices of third-party code bundled into the scripts. */
+async function writeLegalFiles(outDir) {
+  await cp(path.join(root, 'LICENSE'), path.join(outDir, 'LICENSE'));
+  const sections = [
+    'Pixlance includes the following third-party software.',
+    'Notices are reproduced as required by their licenses.',
+  ];
+  for (const name of BUNDLED_DEPENDENCIES) {
+    const dir = path.join(root, 'node_modules', name);
+    const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'));
+    const license = (await readFile(path.join(dir, 'LICENSE'), 'utf8')).trim();
+    sections.push(`${'-'.repeat(72)}\n${name} ${pkg.version} (${pkg.license})\n\n${license}`);
+  }
+  await writeFile(
+    path.join(outDir, 'THIRD_PARTY_NOTICES.txt'),
+    `${sections.join('\n\n').replace(/\r\n/g, '\n')}\n`,
+  );
+}
+
 async function writeLocales(outDir) {
   const localesDir = path.join(root, 'src/localization/locales');
   for (const file of await readdir(localesDir)) {
@@ -63,6 +85,7 @@ async function writeStatic(target, outDir) {
     filter: (src) => !src.endsWith('.svg'),
   });
   await writeLocales(outDir);
+  await writeLegalFiles(outDir);
   for (const page of pagesFor(target)) {
     const pageOut = path.join(outDir, page.name);
     await mkdir(pageOut, { recursive: true });

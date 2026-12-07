@@ -55,3 +55,14 @@ Conventional Commits, one concise English line, no trailers (e.g.
 
 `npm run package` → production build → bundle audit → `web-ext lint` → ZIPs in
 `release/` plus a source archive for Firefox review. See `docs/release/checklist.md`.
+
+## License of contributions
+
+Pixlance is licensed under the [MIT License](../../LICENSE). By submitting a contribution
+you agree that it is licensed under the same terms (inbound = outbound); no separate
+agreement is required. Contribute only work you wrote or have the right to share under
+the MIT License.
+
+New runtime dependencies must use a license compatible with MIT and be added to
+`BUNDLED_DEPENDENCIES` in `scripts/build.mjs`, so their notice ships in
+`THIRD_PARTY_NOTICES.txt`.

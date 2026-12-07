@@ -112,3 +112,18 @@ the browser cannot decode can only be downloaded as originals; conversion is lim
 
 Pixlance collects no data. It requests only the image you right-click and processes it on
 your device.
+
+## Contributing
+
+Contributions are welcome: bug reports, translations, documentation and code. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report problems in
+[GitHub issues](https://github.com/rudy-rojas/pixlance-extension/issues).
+
+## License
+
+Pixlance is free and open-source software under the [MIT License](LICENSE).
+Copyright (c) 2026 Rudy Rojas Gutierrez. Original repository:
+<https://github.com/rudy-rojas/pixlance-extension>.
+
+Third-party code bundled in the extension is listed, with its license, in
+`THIRD_PARTY_NOTICES.txt` inside each package.

@@ -11,7 +11,9 @@ Packages:
    validation is the same `web-ext lint` run by `npm run package` (0 errors/warnings).
 3. Upload the source archive and paste the build instructions below.
 4. Listing: name, summary, description, category (_Photos, Music & Videos_), screenshots and
-   privacy policy from `store-listing.md`; add the Spanish translation.
+   privacy policy from `store-listing.md`; add the Spanish translation. License: **MIT
+   License**; homepage and support site: <https://github.com/rudy-rojas/pixlance-extension>
+   (support: its `/issues` page).
 5. Submit for review.
 
 ## Build instructions for reviewers

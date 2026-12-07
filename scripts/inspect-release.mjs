@@ -43,6 +43,8 @@ for (const target of ['chrome', 'brave', 'edge', 'firefox']) {
     'icons/icon-128.png',
     '_locales/en/messages.json',
     '_locales/es/messages.json',
+    'LICENSE',
+    'THIRD_PARTY_NOTICES.txt',
   ]) {
     if (!names.includes(required)) problems.push(`${name}: missing ${required}`);
   }

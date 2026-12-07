@@ -8,7 +8,8 @@ package; Edge runs the same Chromium build).
 2. _Create new extension_ → upload the ZIP.
 3. **Availability:** visibility and markets.
 4. **Properties:** category _Productivity_, privacy policy (from `store-listing.md`),
-   website/support URLs if available.
+   website <https://github.com/rudy-rojas/pixlance-extension>, support
+   <https://github.com/rudy-rojas/pixlance-extension/issues>.
 5. **Store listings:** English and Spanish texts and assets from `store-listing.md`.
 6. Submit; add notes for certification explaining the host permission (copy the
    justification table).
