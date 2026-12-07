@@ -1,0 +1,46 @@
+{
+  "name": "pixlance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pixlance – Image Downloader: download images in their original format or convert them to JPG, PNG and WebP.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:chromium": "node scripts/build.mjs --target=chromium",
+    "build:firefox": "node scripts/build.mjs --target=firefox",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "lint:firefox": "web-ext lint --source-dir dist/firefox",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "verify:firefox": "node scripts/verify-firefox-load.mjs",
+    "verify:chromium": "node scripts/verify-chromium-load.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run lint:firefox && npm run test:browser"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/chrome": "^0.3.10",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.9.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

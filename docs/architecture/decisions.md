@@ -50,15 +50,15 @@ needs an image element. Firefox event pages have DOM.
 
 ## D-06 Quality presets
 
-| Preset | JPG | WebP |
-|---|---|---|
-| Minimum | 0.40 | 0.40 |
-| Low | 0.60 | 0.60 |
-| **Balanced (default)** | 0.82 | 0.80 |
-| High | 0.90 | 0.88 |
-| Very High | 0.95 | 0.94 |
-| Maximum | 1.00 | 1.00 |
-| Custom | user 1–100 | user 1–100 |
+| Preset                 | JPG        | WebP       |
+| ---------------------- | ---------- | ---------- |
+| Minimum                | 0.40       | 0.40       |
+| Low                    | 0.60       | 0.60       |
+| **Balanced (default)** | 0.82       | 0.80       |
+| High                   | 0.90       | 0.88       |
+| Very High              | 0.95       | 0.94       |
+| Maximum                | 1.00       | 1.00       |
+| Custom                 | user 1–100 | user 1–100 |
 
 PNG compression level (independent, always lossless): **Fast** (zlib 3), **Balanced**
 (6, default), **Smallest** (9). Values are centralized constants in
@@ -73,6 +73,7 @@ original bytes are saved. Users can turn it off to force re-encoding (e.g. to sh
 ## D-08 Source loading strategy
 
 Ordered fallbacks for the clicked `srcUrl`:
+
 1. `data:` → decoded locally.
 2. `http(s):` → background `fetch` (host permission, `credentials: 'include'`, redirects
    followed; final URL and `Content-Type` recorded).
@@ -80,7 +81,7 @@ Ordered fallbacks for the clicked `srcUrl`:
    with `frameId`) so page cookies, referrer and blob scope apply.
 4. **Original only:** `downloads.download({ url: srcUrl })` letting the browser save the
    server response. Conversions report a clear error instead.
-Never substitute a different image (e.g. higher-resolution `srcset` candidate).
+   Never substitute a different image (e.g. higher-resolution `srcset` candidate).
 
 ## D-09 Format detection
 

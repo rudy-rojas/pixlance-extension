@@ -42,30 +42,30 @@ user right-clicked.
 
 ### 2.1 Execution contexts
 
-| Context | Chromium (Chrome/Brave/Edge) | Firefox |
-|---|---|---|
-| Background | MV3 `background.service_worker` (no DOM) | MV3 `background.scripts` event page (has DOM) |
-| Image decode/encode | `chrome.offscreen` document (reasons `BLOBS`, `DOM_PARSER`) | Directly in the event page |
-| Blob URLs for downloads | Created in the offscreen document | Created in the event page |
-| Options UI | `options_ui` page, `open_in_tab` | `options_ui` page, `open_in_tab` |
-| Image Information | Extension popup window (`windows.create`) | Same |
+| Context                 | Chromium (Chrome/Brave/Edge)                                | Firefox                                       |
+| ----------------------- | ----------------------------------------------------------- | --------------------------------------------- |
+| Background              | MV3 `background.service_worker` (no DOM)                    | MV3 `background.scripts` event page (has DOM) |
+| Image decode/encode     | `chrome.offscreen` document (reasons `BLOBS`, `DOM_PARSER`) | Directly in the event page                    |
+| Blob URLs for downloads | Created in the offscreen document                           | Created in the event page                     |
+| Options UI              | `options_ui` page, `open_in_tab`                            | `options_ui` page, `open_in_tab`              |
+| Image Information       | Extension popup window (`windows.create`)                   | Same                                          |
 
 The difference is hidden behind a single **ProcessingHost** interface
 (`src/browser/processing-host.ts`), with two implementations selected at build time.
 
 ### 2.2 Module map
 
-| Module (`src/…`) | Responsibility |
-|---|---|
-| `browser/` | API namespace shim (`browser`/`chrome`), promise normalization, per-browser adapters (processing host, permission flow, manifest capabilities). The **only** place that branches on browser. |
-| `background/` | Entry point, lifecycle (install/startup), menu registration, action routing. |
-| `content/` | Small functions injected with `scripting.executeScript` into the clicked frame (page-context fetch for `blob:` and cookie/referrer-dependent images). No persistent content scripts. |
-| `downloads/` | Source loading strategy, download manager, filename generation and sanitization, feedback. |
-| `image/` | Signature-based format detection, metadata (dimensions, alpha, animation), decoder, encoders (JPEG/WebP via canvas, PNG via custom encoder), conversion pipeline. Pure and unit-testable where possible. |
-| `settings/` | Schema, defaults, validation, migration, storage access, change subscription. |
-| `localization/` | Message catalogs (en, es), language resolution, `t()` function, DOM translation helper. |
-| `shared/` | Constants, error types (`PixlanceError` with codes), result types, logging. |
-| `ui/` | Options page, Image Information page, shared styles and components (vanilla TS + CSS, no framework). |
+| Module (`src/…`) | Responsibility                                                                                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browser/`       | API namespace shim (`browser`/`chrome`), promise normalization, per-browser adapters (processing host, permission flow, manifest capabilities). The **only** place that branches on browser.             |
+| `background/`    | Entry point, lifecycle (install/startup), menu registration, action routing.                                                                                                                             |
+| `content/`       | Small functions injected with `scripting.executeScript` into the clicked frame (page-context fetch for `blob:` and cookie/referrer-dependent images). No persistent content scripts.                     |
+| `downloads/`     | Source loading strategy, download manager, filename generation and sanitization, feedback.                                                                                                               |
+| `image/`         | Signature-based format detection, metadata (dimensions, alpha, animation), decoder, encoders (JPEG/WebP via canvas, PNG via custom encoder), conversion pipeline. Pure and unit-testable where possible. |
+| `settings/`      | Schema, defaults, validation, migration, storage access, change subscription.                                                                                                                            |
+| `localization/`  | Message catalogs (en, es), language resolution, `t()` function, DOM translation helper.                                                                                                                  |
+| `shared/`        | Constants, error types (`PixlanceError` with codes), result types, logging.                                                                                                                              |
+| `ui/`            | Options page, Image Information page, shared styles and components (vanilla TS + CSS, no framework).                                                                                                     |
 
 ### 2.3 Data flow — "Download as WebP"
 
@@ -112,15 +112,15 @@ for presets and defaults.
 
 ## 5. Permissions (planned)
 
-| Permission | Why |
-|---|---|
-| `contextMenus` | The Pixlance menu on images. |
-| `downloads` | Save the original or converted file. |
-| `storage` | Persist settings. |
-| `scripting` + `activeTab` | Read `blob:` images and cookie/referrer-protected images from inside the clicked frame. |
-| `notifications` | Optional download feedback (user can disable). |
-| `offscreen` (Chromium only) | Service workers have no DOM; decoding/encoding/SVG rasterization needs a document. |
-| host `<all_urls>` | Read image bytes from any site/CDN to detect the real format and convert locally. In Firefox MV3 this is user-grantable; Pixlance guides the user and degrades gracefully (original downloads still work without it). |
+| Permission                  | Why                                                                                                                                                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contextMenus`              | The Pixlance menu on images.                                                                                                                                                                                          |
+| `downloads`                 | Save the original or converted file.                                                                                                                                                                                  |
+| `storage`                   | Persist settings.                                                                                                                                                                                                     |
+| `scripting` + `activeTab`   | Read `blob:` images and cookie/referrer-protected images from inside the clicked frame.                                                                                                                               |
+| `notifications`             | Optional download feedback (user can disable).                                                                                                                                                                        |
+| `offscreen` (Chromium only) | Service workers have no DOM; decoding/encoding/SVG rasterization needs a document.                                                                                                                                    |
+| host `<all_urls>`           | Read image bytes from any site/CDN to detect the real format and convert locally. In Firefox MV3 this is user-grantable; Pixlance guides the user and degrades gracefully (original downloads still work without it). |
 
 ## 6. Related documents
 
