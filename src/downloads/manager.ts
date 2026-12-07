@@ -9,8 +9,14 @@ import { logger } from '../shared/logger';
 import { conventionalJpegName } from './filename';
 
 const pendingReleases = new Map<number, string>();
-/** URL → conflict action for downloads whose file name the browser chooses itself. */
-const browserNamed = new Map<string, 'uniquify' | 'overwrite'>();
+interface NamingRequest {
+  /** Name Pixlance chose; undefined when the browser picks it (original fallback). */
+  filename?: string;
+  conflictAction: 'uniquify' | 'overwrite';
+}
+
+/** Download URL → naming Pixlance wants, read back by the onDeterminingFilename listener. */
+const pendingNames = new Map<string, NamingRequest>();
 
 export interface DownloadOptions {
   url: string;
@@ -23,7 +29,10 @@ export interface DownloadOptions {
 
 export async function startDownload(options: DownloadOptions): Promise<number> {
   let id: number;
-  if (!options.filename) browserNamed.set(options.url, options.conflictAction ?? 'uniquify');
+  pendingNames.set(options.url, {
+    ...(options.filename ? { filename: options.filename } : {}),
+    conflictAction: options.conflictAction ?? 'uniquify',
+  });
   try {
     id = await api.downloads.download({
       url: options.url,
@@ -32,7 +41,7 @@ export async function startDownload(options: DownloadOptions): Promise<number> {
       saveAs: options.saveAs ?? false,
     });
   } catch (cause) {
-    browserNamed.delete(options.url);
+    pendingNames.delete(options.url);
     if (options.release) await processingHost.release(options.url);
     // A user cancelling the "Save as" dialog is not an error worth reporting.
     if (/cancel/i.test(String(cause))) return -1;
@@ -55,22 +64,25 @@ export function listenForDownloadCompletion(): void {
 }
 
 /**
- * Chromium only. When Pixlance hands a download to the browser without a name (original
- * download fallback), Chrome derives the extension from the operating system, which on many
- * Windows systems turns JPEG into ".jfif". Rename those to ".jpg"; never touch downloads
- * that other extensions or the user started.
+ * Chromium only. Once an extension listens to onDeterminingFilename, Chrome no longer applies
+ * the `filename` that extension passed to downloads.download(): the listener must suggest it
+ * again, or Chrome falls back to its own name (for blob: URLs a random id, with the extension
+ * Windows maps the MIME type to, e.g. ".jfif" for JPEG). So every Pixlance download gets its
+ * name suggested here. Downloads Pixlance hands to the browser without a name keep the
+ * browser's choice, with JPEG normalized to ".jpg". Downloads started by the user or by
+ * other extensions are never touched.
  */
 export function listenForBrowserChosenNames(): void {
   const event = api.downloads.onDeterminingFilename as
     typeof chrome.downloads.onDeterminingFilename | undefined;
-  if (!event) return; // Firefox has no such event and already prefers ".jpg".
+  if (!event) return; // Firefox has no such event; it applies the requested name directly.
   event.addListener((item, suggest) => {
     if (item.byExtensionId !== api.runtime.id) return;
-    const conflictAction = browserNamed.get(item.url) ?? browserNamed.get(item.finalUrl);
-    if (!conflictAction) return;
-    browserNamed.delete(item.url);
-    browserNamed.delete(item.finalUrl);
-    const filename = conventionalJpegName(item.filename, item.mime);
-    if (filename) suggest({ filename, conflictAction });
+    const request = pendingNames.get(item.url) ?? pendingNames.get(item.finalUrl);
+    if (!request) return;
+    pendingNames.delete(item.url);
+    pendingNames.delete(item.finalUrl);
+    const filename = request.filename ?? conventionalJpegName(item.filename, item.mime);
+    if (filename) suggest({ filename, conflictAction: request.conflictAction });
   });
 }
