@@ -1,6 +1,6 @@
 {
   "name": "pixlance",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Pixlance – Image Downloader: download images in their original format or convert them to JPG, PNG and WebP.",
   "license": "UNLICENSED",
@@ -14,6 +14,7 @@
     "build:firefox": "node scripts/build.mjs --target=firefox",
     "build:prod": "node scripts/build.mjs --production",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "package": "node scripts/package.mjs",
     "dev": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",

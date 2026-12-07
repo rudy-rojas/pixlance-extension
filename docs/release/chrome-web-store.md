@@ -4,7 +4,7 @@ Package: `release/pixlance-<version>-chrome.zip` (Chromium build, manifest at th
 
 1. Sign in to the Chrome Web Store Developer Dashboard (developer registration fee and
    account verification are required — not done by this project).
-2. *New item* → upload the ZIP.
+2. _New item_ → upload the ZIP.
 3. **Store listing:** name, short and detailed descriptions, category and assets from
    `store-listing.md`; add English and Spanish listings.
 4. **Privacy practices:** single purpose, permission justifications, "No" for remote code,
@@ -14,5 +14,6 @@ Package: `release/pixlance-<version>-chrome.zip` (Chromium build, manifest at th
    justification explains why it is needed.
 
 Notes:
+
 - `minimum_chrome_version` is 116 (offscreen document and `runtime.getContexts`).
 - The same package is suitable for Brave (see `brave.md`); Edge has its own store.

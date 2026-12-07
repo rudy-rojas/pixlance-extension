@@ -1,15 +1,16 @@
 # Firefox Add-ons (AMO) Submission
 
 Packages:
+
 - `release/pixlance-<version>-firefox.zip` — the add-on (Firefox build).
 - `release/pixlance-<version>-source.zip` — source code archive for reviewers (the add-on is
   bundled with esbuild; output is not minified, but AMO requires sources for any build step).
 
 1. Sign in to the AMO Developer Hub (Firefox account required — not done by this project).
-2. *Submit a New Add-on* → *On this site* (listed) → upload the Firefox ZIP. The automatic
+2. _Submit a New Add-on_ → _On this site_ (listed) → upload the Firefox ZIP. The automatic
    validation is the same `web-ext lint` run by `npm run package` (0 errors/warnings).
 3. Upload the source archive and paste the build instructions below.
-4. Listing: name, summary, description, category (*Photos, Music & Videos*), screenshots and
+4. Listing: name, summary, description, category (_Photos, Music & Videos_), screenshots and
    privacy policy from `store-listing.md`; add the Spanish translation.
 5. Submit for review.
 
@@ -23,6 +24,7 @@ The add-on is generated in dist/firefox (identical to the uploaded package).
 ```
 
 Notes:
+
 - Add-on ID: `pixlance@image-downloader` (`browser_specific_settings.gecko.id`).
 - Minimum version: Firefox 140 (desktop), Firefox for Android 142.
 - `data_collection_permissions.required: ["none"]` — no data collected.

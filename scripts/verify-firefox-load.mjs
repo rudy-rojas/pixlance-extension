@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const firefoxArg = process.argv.find((a) => a.startsWith('--firefox='));
 const firefox = firefoxArg ? firefoxArg.split('=')[1] : 'firefox';
+const dirArg = process.argv.find((a) => a.startsWith('--dir='));
+const sourceDir = path.resolve(
+  dirArg ? dirArg.slice('--dir='.length) : path.join(root, 'dist/firefox'),
+);
 const TIMEOUT_MS = 60_000;
 
 const child = spawn(
@@ -17,7 +21,7 @@ const child = spawn(
     path.join(root, 'node_modules/web-ext/bin/web-ext.js'),
     'run',
     '--source-dir',
-    path.join(root, 'dist/firefox'),
+    sourceDir,
     '--firefox',
     firefox,
     '--no-reload',

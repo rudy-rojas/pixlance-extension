@@ -5,9 +5,9 @@ package; Edge runs the same Chromium build).
 
 1. Sign in to Microsoft Partner Center and enrol in the Edge program (Microsoft account
    required — not done by this project).
-2. *Create new extension* → upload the ZIP.
+2. _Create new extension_ → upload the ZIP.
 3. **Availability:** visibility and markets.
-4. **Properties:** category *Productivity*, privacy policy (from `store-listing.md`),
+4. **Properties:** category _Productivity_, privacy policy (from `store-listing.md`),
    website/support URLs if available.
 5. **Store listings:** English and Spanish texts and assets from `store-listing.md`.
 6. Submit; add notes for certification explaining the host permission (copy the

@@ -14,7 +14,8 @@ if (!browserArg) {
   process.exit(2);
 }
 const executablePath = browserArg.slice('--browser='.length);
-const dist = path.resolve('dist/chromium');
+const dirArg = process.argv.find((a) => a.startsWith('--dir='));
+const dist = path.resolve(dirArg ? dirArg.slice('--dir='.length) : 'dist/chromium');
 const profile = mkdtempSync(path.join(os.tmpdir(), 'pixlance-verify-'));
 const WAIT_MS = 15_000;
 

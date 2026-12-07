@@ -205,3 +205,21 @@ Defects found and fixed in this phase:
 Reviews: `docs/architecture/security-review.md` (security, permissions, performance,
 memory). Not automatable: `docs/testing/manual-checklist.md` (19 items), to be executed by
 the user on each browser; results are not claimed here.
+
+## Phase 11 — release preparation (2026-12-07), version 1.0.0
+
+| Check                                                                                                                                                                                     | Result                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Final unit run                                                                                                                                                                            | ✅ 128/128                                                                  |
+| Final browser run (dev build, v1.0.0)                                                                                                                                                     | ✅ 308/308 — Chromium 80, Edge 80, Brave 80, Firefox 68; 0 skipped, 0 flaky |
+| `npm run package`: production build, bundle audit, `web-ext lint --warnings-as-errors`                                                                                                    | ✅ 0 errors, 0 warnings, 0 notices                                          |
+| Package inspection (`scripts/inspect-release.mjs`): checksums, manifest version 1.0.0, MV3, required files, no dev files, correct build per package, Chrome = Brave = Edge byte-identical | ✅                                                                          |
+| Extracted Chrome package loads in Playwright Chromium 159.0.8154.6                                                                                                                        | ✅                                                                          |
+| Extracted Edge package loads in Microsoft Edge 158.0.4370.61                                                                                                                              | ✅                                                                          |
+| Extracted Brave package loads in Brave 158.1.100.62                                                                                                                                       | ✅                                                                          |
+| Extracted Firefox package installs in Firefox 161.0.1                                                                                                                                     | ✅                                                                          |
+| Source archive: clean `npm ci` + `npm run build:prod` reproduces the Firefox package byte-for-byte                                                                                        | ✅ (14/14 files identical)                                                  |
+| Deterministic packaging (repeated runs give identical extension ZIPs)                                                                                                                     | ✅                                                                          |
+| Store screenshots (settings page, en/es, light/dark)                                                                                                                                      | ✅ `release/screenshots/`                                                   |
+| Manual checklist (native menu, toolbar, dialogs, branded Chrome)                                                                                                                          | ⏳ not executed — requires a person; see `manual-checklist.md`              |
+| Store publication                                                                                                                                                                         | ⏳ not done — requires publisher accounts                                   |
