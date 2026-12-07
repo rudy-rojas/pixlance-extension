@@ -52,9 +52,12 @@ run('node', ['scripts/build.mjs', '--production']);
 run('node', ['scripts/check-bundle.mjs']);
 run('npx', ['web-ext', 'lint', '--source-dir', 'dist/firefox', '--warnings-as-errors']);
 
-// 2. Packages.
-rmSync(releaseDir, { recursive: true, force: true });
+// 2. Packages. Only this script's own outputs are replaced: screenshots, reports and earlier
+// versions' packages kept in release/ are left alone.
 mkdirSync(releaseDir, { recursive: true });
+for (const generated of ['SHA256SUMS.txt', 'manifest-summary.txt']) {
+  rmSync(path.join(releaseDir, generated), { force: true });
+}
 const chromium = zipDirectory(path.join(root, 'dist/chromium'));
 const firefox = zipDirectory(path.join(root, 'dist/firefox'));
 // Source archive for AMO reviewers: every tracked file of the current commit.

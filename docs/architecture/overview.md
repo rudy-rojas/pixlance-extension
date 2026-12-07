@@ -1,6 +1,6 @@
 # Pixlance — Architecture Overview
 
-Status: implemented (v1.0.0). Decisions referenced as D-nn are in `decisions.md`.
+Status: implemented (v1.0.1). Decisions referenced as D-nn are in `decisions.md`.
 
 ## 1. Goals
 

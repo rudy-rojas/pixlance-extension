@@ -223,3 +223,25 @@ the user on each browser; results are not claimed here.
 | Store screenshots (settings page, en/es, light/dark)                                                                                                                                      | ✅ `release/screenshots/`                                                   |
 | Manual checklist (native menu, toolbar, dialogs, branded Chrome)                                                                                                                          | ⏳ not executed — requires a person; see `manual-checklist.md`              |
 | Store publication                                                                                                                                                                         | ⏳ not done — requires publisher accounts                                   |
+
+## 1.0.1 — JPEG naming fix (2026-12-07)
+
+Defect: with Download Original falling back to the browser (site blocks extension reads),
+Chromium named JPEG files from the Windows registry (`image/jpeg` → `.jfif` on the test
+machine). Fix: Chromium `downloads.onDeterminingFilename` renames `.jfif`/`.jpe`/`.pjpeg`/
+`.pjp` to `.jpg`, only for downloads Pixlance started without a name.
+
+| Check                                                                                                                         | Result                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Real download, Playwright Chromium, server refusing extension/page reads, JPEG at an extensionless URL — before the fix       | ❌ saved `photo.jfif` (defect reproduced)               |
+| Same, with the fix                                                                                                            | ✅ saved `photo.jpg`                                    |
+| Download as JPG, real download without and with Save-as dialog (Pixlance option and Chrome "ask where to save")               | ✅ `a.jpg`, dialog type "JPEG Image (*.jpg)"            |
+| Unit tests                                                                                                                    | ✅ 130/130                                              |
+| Browser suites (dev build)                                                                                                    | ✅ 308/308 — Chromium 80, Edge 80, Brave 80, Firefox 68 |
+| `npm run package` (production build, bundle audit, `web-ext lint --warnings-as-errors`) and package inspection, version 1.0.1 | ✅                                                      |
+| Extracted packages load: Edge 158.0.4370.61, Brave 158.1.100.62, Firefox 161.0.1                                              | ✅                                                      |
+| Branded Google Chrome                                                                                                         | ⏳ not automatable; manual checklist                    |
+
+Also fixed: `scripts/package.mjs` used to delete the whole `release/` folder, which had
+removed the store screenshots; it now replaces only its own outputs. Screenshots were
+regenerated and 1.0.0 packages kept in `release/1.0.0/`.

@@ -1,6 +1,6 @@
 {
   "name": "pixlance",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Pixlance – Image Downloader: download images in their original format or convert them to JPG, PNG and WebP.",
   "license": "UNLICENSED",
