@@ -7,13 +7,52 @@
 import { api } from '../browser/api';
 import { TARGET } from '../browser/target';
 import { logger } from '../shared/logger';
+import { toPixlanceError } from '../shared/errors';
+import { loadSettings, onSettingsChanged } from '../settings/store';
+import { translatorFor } from '../localization/runtime';
+import { createMenuManager } from './menu';
+import { buildRequest, dispatch, type ImageActionRequest } from './actions';
+import { installTestHooks } from './test-hooks';
+import { registerDefaultHandlers } from './handlers';
+
+const menuManager = createMenuManager(api.contextMenus, api.runtime);
+
+async function registerMenus(): Promise<void> {
+  const settings = await loadSettings();
+  await menuManager.register(translatorFor(settings.language));
+}
+
+async function handleMenuClick(
+  info: chrome.contextMenus.OnClickData,
+  tab?: chrome.tabs.Tab,
+): Promise<ImageActionRequest | undefined> {
+  const request = buildRequest(info, tab);
+  if (!request) return undefined;
+  await dispatch(request);
+  return request;
+}
+
+registerDefaultHandlers();
 
 api.runtime.onInstalled.addListener((details) => {
-  logger.info(
-    `installed (${details.reason}) on ${TARGET}, version ${api.runtime.getManifest().version}`,
-  );
+  logger.info(`installed (${details.reason}) on ${TARGET}, v${api.runtime.getManifest().version}`);
+  registerMenus().catch((error) => logger.error('menu registration failed', error));
 });
 
 api.runtime.onStartup.addListener(() => {
-  logger.debug('browser startup');
+  registerMenus().catch((error) => logger.error('menu registration failed', error));
 });
+
+api.contextMenus.onClicked.addListener((info, tab) => {
+  handleMenuClick(info, tab).catch((error) => {
+    logger.error('menu action failed', toPixlanceError(error));
+  });
+});
+
+onSettingsChanged((settings) => {
+  menuManager
+    .retitle(translatorFor(settings.language))
+    .catch((error) => logger.warn('menu retitle failed', error));
+});
+
+installTestHooks({ registerMenus, handleMenuClick });

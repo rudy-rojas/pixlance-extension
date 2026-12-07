@@ -38,6 +38,37 @@ try {
     console.log(
       `PASS: ${executablePath} (${version}) loaded "${manifest.name}" ${manifest.version} — ${worker.url()}`,
     );
+    // Development builds expose test hooks that run the real menu code paths.
+    const menu = await worker.evaluate(async () => {
+      const hooks = globalThis.__pixlanceTest;
+      if (!hooks) return { skipped: true };
+      await Promise.all([hooks.registerMenus(), hooks.registerMenus()]);
+      const duplicate = await new Promise((resolve) =>
+        chrome.contextMenus.create({ id: 'pixlance-root', title: 'x', contexts: ['image'] }, () =>
+          resolve(chrome.runtime.lastError?.message ?? null),
+        ),
+      );
+      const request = await hooks.handleMenuClick(
+        {
+          menuItemId: 'pixlance-original',
+          editable: false,
+          mediaType: 'image',
+          pageUrl: 'https://example.com/',
+          srcUrl: 'https://example.com/a.png?x=1',
+          frameId: 0,
+        },
+        { id: 1, incognito: false },
+      );
+      return { duplicate, request };
+    });
+    if (menu.skipped) {
+      console.log('MENU: skipped (production build has no test hooks)');
+    } else if (/duplicate id/i.test(menu.duplicate ?? '') && menu.request?.action === 'original') {
+      console.log('MENU PASS: items registered once; click routed to "original" with exact URL');
+    } else {
+      console.log(`MENU FAIL: ${JSON.stringify(menu)}`);
+      process.exitCode = 1;
+    }
   }
 } catch (error) {
   console.log(`ERROR: ${executablePath}: ${error.message.split('\n')[0]}`);

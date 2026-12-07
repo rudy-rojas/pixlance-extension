@@ -30,12 +30,12 @@
 Filled in by later phases with evidence. Legend: ✅ verified with evidence · ⚠️ partial ·
 ❌ failed · ⏳ not yet verified.
 
-| Browser | Version        | Build    | Install | Menu | Original | JPG | PNG | WebP | Settings | i18n | Notes                                                                                                        |
-| ------- | -------------- | -------- | ------- | ---- | -------- | --- | --- | ---- | -------- | ---- | ------------------------------------------------------------------------------------------------------------ |
-| Chrome  | 158.0.8127.108 | chromium | ⚠️      | ⏳   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: manual load pending (Chrome ≥137 blocks --load-extension); engine verified via Playwright Chromium. |
-| Brave   | 158.1.100.62   | chromium | ✅      | ⏳   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: automated load 2026-12-07.                                                                          |
-| Edge    | 158.0.4370.61  | chromium | ✅      | ⏳   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: automated load 2026-12-07.                                                                          |
-| Firefox | 161.0.1        | firefox  | ✅      | ⏳   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: web-ext temporary add-on 2026-12-07.                                                                |
+| Browser | Version        | Build    | Install | Menu | Original | JPG | PNG | WebP | Settings | i18n | Notes                                                                                                                                                                    |
+| ------- | -------------- | -------- | ------- | ---- | -------- | --- | --- | ---- | -------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Chrome  | 158.0.8127.108 | chromium | ⚠️      | ⚠️   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: manual load pending (Chrome ≥137 blocks --load-extension); engine verified via Playwright Chromium. Menu: registration/routing automated, visual check pending. |
+| Brave   | 158.1.100.62   | chromium | ✅      | ⚠️   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: automated load 2026-12-07. Menu: registration/routing automated, visual check pending.                                                                          |
+| Edge    | 158.0.4370.61  | chromium | ✅      | ⚠️   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: automated load 2026-12-07. Menu: registration/routing automated, visual check pending.                                                                          |
+| Firefox | 161.0.1        | firefox  | ✅      | ⏳   | ⏳       | ⏳  | ⏳  | ⏳   | ⏳       | ⏳   | Install: web-ext temporary add-on 2026-12-07.                                                                                                                            |
 
 Note: native context menus cannot be clicked by automation tools. Menu actions are tested
 by invoking the same handler the menu calls, inside the loaded extension; menu appearance

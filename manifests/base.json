@@ -17,5 +17,5 @@
       "32": "icons/icon-32.png"
     }
   },
-  "permissions": ["storage"]
+  "permissions": ["contextMenus", "storage"]
 }

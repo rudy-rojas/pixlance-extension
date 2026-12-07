@@ -1,4 +1,10 @@
 {
   "extName": "Pixlance – Descargador de imágenes",
-  "extDescription": "Descarga imágenes en su formato original o conviértelas a JPG, PNG y WebP con ajustes de calidad personalizables."
+  "extDescription": "Descarga imágenes en su formato original o conviértelas a JPG, PNG y WebP con ajustes de calidad personalizables.",
+  "menuRoot": "Pixlance",
+  "menuOriginal": "Descargar original",
+  "menuJpg": "Descargar como JPG",
+  "menuPng": "Descargar como PNG",
+  "menuWebp": "Descargar como WebP",
+  "menuInfo": "Información de la imagen"
 }
