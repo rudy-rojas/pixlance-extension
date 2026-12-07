@@ -1,9 +1,18 @@
 {
   "name": "pixlance",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Pixlance – Image Downloader: download images in their original format or convert them to JPG, PNG and WebP.",
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "Rudy Rojas Gutierrez",
+  "homepage": "https://github.com/rudy-rojas/pixlance-extension",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rudy-rojas/pixlance-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rudy-rojas/pixlance-extension/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"

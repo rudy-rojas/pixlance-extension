@@ -4,6 +4,30 @@ All notable changes to Pixlance are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-07
+
+### Added
+
+- Settings page **About** section with the installed version and a link to the project
+  repository (<https://github.com/rudy-rojas/pixlance-extension>). The version moved here
+  from Advanced.
+- The repository is also declared as the extension's homepage, so browsers link to it from
+  the extension details.
+- Pixlance is now open source under the MIT License (Copyright (c) 2026 Rudy Rojas
+  Gutierrez). Packages include `LICENSE` and `THIRD_PARTY_NOTICES.txt`; the About section
+  shows the license.
+- Contribution guide (`CONTRIBUTING.md`) and GitHub issue and pull request templates.
+
+### Fixed
+
+- **Chrome, Edge and Brave ignored Pixlance's file names (regression in 1.0.1).** Every
+  download (Download as JPG/PNG/WebP and Download Original) was saved under a random name,
+  and JPEG got the Windows extension `.jfif`. The 1.0.1 listener that renames browser-named
+  JPEG downloads made Chromium drop the names Pixlance requests; it now suggests them
+  explicitly. A new test checks the real files on disk, not only the requested names.
+- Packages now include the license notice of the bundled `fflate` library, as its MIT
+  License requires.
+
 ## [1.0.1] - 2026-12-07
 
 ### Fixed
