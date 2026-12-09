@@ -20,6 +20,8 @@ voluntary and appreciated.
 3. Run `npm run check` (and `npm run test:browsers` for background, download, conversion
    or UI changes).
 4. Update `CHANGELOG.md` and the documentation in `docs/` when behaviour changes.
+   Browser test runs fail if they leave temporary files or browsers behind. See
+   [why](docs/development/contributing.md#temporary-files-nothing-in-the-system-temp-folder).
 5. Use one-line [Conventional Commits](https://www.conventionalcommits.org/) in English,
    e.g. `fix: keep transparency when converting WebP`.
 

@@ -38,6 +38,28 @@ Conventional Commits, one concise English line, no trailers (e.g.
   WebDriver and drives the dev-only harness page (`src/testing`), which messages the
   background.
 - **Manual:** `docs/testing/manual-checklist.md` for native menus, dialogs and toolbar.
+
+### Temporary files: nothing in the system Temp folder
+
+Every browser launch writes a profile. Left in `%TEMP%`, test profiles once reached 3,500
+folders and 580,000 files (24 GB) in a single day. Windows walks that folder file by file at
+every sign-in, and the antivirus checks each file, so signing in took 4–7 minutes. Hence:
+
+- `playwright.config.ts` points `TMP`/`TEMP`/`TMPDIR` of every test run (workers, browsers,
+  geckodriver) at `.cache/test-tmp/run-<pid>/` inside the project (gitignored). A run that is
+  killed outright leaves its files there, and the next run removes them.
+- Tests create profiles and download folders with `makeTempDir` (`tests/temp-dirs.ts`) and
+  remove them once the browser has closed, also when a test fails. Firefox sessions are
+  opened with `launchFirefox` and closed with `closeFirefox` (`tests/firefox/driver.ts`).
+  `launchFirefox` quits Firefox itself if a step after starting it fails.
+- **Guard:** global teardown (`tests/global-teardown.ts`) **fails the run** if a test left
+  files in the run folder, left `pixlance-*`, `rust_mozprofile*`, `firefox-profile*` or
+  `playwright-artifacts-*` folders in the system Temp folder, or left a browser it started
+  running. It then removes and stops them, so a regression is reported instead of piling up.
+  Do not weaken this check to make a run pass. Fix the test that leaks.
+- Scripts that start browsers or install dependencies (`scripts/verify-*.mjs`,
+  `scripts/screenshot-options.mjs`) work in `.cache/<area>/` through `scripts/lib/scratch.mjs`,
+  which removes the folder at the end, also on failure or Ctrl+C.
 - Record results in `docs/testing/report.md`; never mark a browser verified without a run.
 
 ## Browser-specific builds
@@ -55,6 +77,11 @@ Conventional Commits, one concise English line, no trailers (e.g.
 
 `npm run package` → production build → bundle audit → `web-ext lint` → ZIPs in
 `release/` plus a source archive for Firefox review. See `docs/release/checklist.md`.
+
+`npm run verify:reproducible [-- <version>]` is the official way to check that the source
+archive rebuilds the packages: it extracts it, runs `npm ci` and `npm run build:prod`, and
+compares every file with the published packages, in `.cache/repro/`, which it always removes.
+Do not repeat this by hand in a Temp folder.
 
 ## License of contributions
 

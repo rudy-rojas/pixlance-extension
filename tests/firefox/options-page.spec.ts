@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { By, until } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
-import { ADDON_ID, harness, launchFirefox, type FirefoxSession } from './driver';
+import { ADDON_ID, closeFirefox, harness, launchFirefox, type FirefoxSession } from './driver';
 
 let session: FirefoxSession;
 
@@ -27,7 +27,7 @@ test.beforeAll(async () => {
   await driver.wait(until.elementLocated(By.css('body[data-ready="true"]')), 15_000);
 });
 test.afterAll(async () => {
-  await session?.driver.quit();
+  await closeFirefox(session);
 });
 
 const stored = () =>

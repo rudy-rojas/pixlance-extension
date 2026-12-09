@@ -4,9 +4,8 @@
 //   node scripts/verify-chromium-load.mjs --browser=<path to executable>
 
 import { chromium } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { beforeInterruptExit, scratchDir } from './lib/scratch.mjs';
 
 const browserArg = process.argv.find((a) => a.startsWith('--browser='));
 if (!browserArg) {
@@ -16,10 +15,13 @@ if (!browserArg) {
 const executablePath = browserArg.slice('--browser='.length);
 const dirArg = process.argv.find((a) => a.startsWith('--dir='));
 const dist = path.resolve(dirArg ? dirArg.slice('--dir='.length) : 'dist/chromium');
-const profile = mkdtempSync(path.join(os.tmpdir(), 'pixlance-verify-'));
+// Profile and browser temporary files go to .cache/verify-chromium/, removed at exit
+// (see scripts/lib/scratch.mjs).
+const profile = path.join(scratchDir('verify-chromium', 'run', { redirectTemp: true }), 'profile');
 const WAIT_MS = 15_000;
 
 let context;
+beforeInterruptExit(() => context?.close());
 try {
   context = await chromium.launchPersistentContext(profile, {
     executablePath,
@@ -76,5 +78,4 @@ try {
   process.exitCode = 1;
 } finally {
   await context?.close();
-  rmSync(profile, { recursive: true, force: true });
 }

@@ -9,18 +9,11 @@
  * JPEG on many Windows systems).
  */
 import { chromium, type BrowserContext, type Worker } from '@playwright/test';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
+import { makeTempDir, removeTempDir } from '../temp-dirs';
 import { CHROMIUM_DIST, expect, test } from './fixtures';
 import { fixtureBytes } from './server';
 
@@ -32,12 +25,13 @@ const JPEG_SIGNATURE = 'ffd8ff';
 interface Session {
   context: BrowserContext;
   worker: Worker;
+  profile: string;
   downloads: string;
 }
 
 async function launch(browserPath: string | undefined): Promise<Session> {
-  const profile = mkdtempSync(path.join(os.tmpdir(), 'pixlance-real-'));
-  const downloads = mkdtempSync(path.join(os.tmpdir(), 'pixlance-real-dl-'));
+  const profile = makeTempDir('pixlance-real-');
+  const downloads = makeTempDir('pixlance-real-dl-');
   mkdirSync(path.join(profile, 'Default'), { recursive: true });
   writeFileSync(
     path.join(profile, 'Default', 'Preferences'),
@@ -49,13 +43,26 @@ async function launch(browserPath: string | undefined): Promise<Session> {
       : { channel: 'chromium' }),
     args: [`--disable-extensions-except=${CHROMIUM_DIST}`, `--load-extension=${CHROMIUM_DIST}`],
   });
-  const worker =
-    context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
-    (await context.waitForEvent('serviceworker'));
-  const page = context.pages()[0] ?? (await context.newPage());
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Browser.setDownloadBehavior', { behavior: 'default' });
-  return { context, worker, downloads };
+  const session = { context, profile, downloads };
+  try {
+    const worker =
+      context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
+      (await context.waitForEvent('serviceworker'));
+    const page = context.pages()[0] ?? (await context.newPage());
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Browser.setDownloadBehavior', { behavior: 'default' });
+    return { ...session, worker };
+  } catch (error) {
+    await close(session);
+    throw error;
+  }
+}
+
+/** Closes the browser, then removes its profile and download folder. */
+async function close(session: Pick<Session, 'context' | 'profile' | 'downloads'>): Promise<void> {
+  await session.context.close();
+  removeTempDir(session.profile);
+  removeTempDir(session.downloads);
 }
 
 /** Runs a menu action and waits until the browser reports the download finished. */
@@ -143,7 +150,7 @@ test.describe('real downloads keep the names Pixlance chooses', () => {
   });
 
   test.afterEach(async () => {
-    await session.context.close();
+    await close(session);
   });
 
   test('Download as JPG saves a .jpg named after the server file, even twice', async () => {

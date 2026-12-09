@@ -3,10 +3,8 @@
  * manual override, menus, feedback, settings page and manifest metadata.
  */
 import { chromium, type BrowserContext, type Worker } from '@playwright/test';
-import { mkdtempSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { readFileSync } from 'node:fs';
+import { makeTempDir, removeTempDir } from '../temp-dirs';
 import { CHROMIUM_DIST, expect, test } from './fixtures';
 import { startServer } from './server';
 import { runMenuAction } from './helpers';
@@ -26,25 +24,33 @@ declare const __pixlanceTest: Hooks;
 async function launchWithUiLanguage(
   language: string,
   browserPath: string | undefined,
-): Promise<{ context: BrowserContext; worker: Worker }> {
-  const context = await chromium.launchPersistentContext(
-    mkdtempSync(path.join(os.tmpdir(), 'pixlance-lang-')),
-    {
-      ...(browserPath
-        ? { executablePath: browserPath, ignoreDefaultArgs: ['--disable-extensions'] }
-        : { channel: 'chromium' }),
-      locale: language,
-      args: [
-        `--lang=${language}`,
-        `--disable-extensions-except=${CHROMIUM_DIST}`,
-        `--load-extension=${CHROMIUM_DIST}`,
-      ],
-    },
-  );
-  const worker =
-    context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
-    (await context.waitForEvent('serviceworker'));
-  return { context, worker };
+): Promise<{ context: BrowserContext; worker: Worker; close: () => Promise<void> }> {
+  const userDataDir = makeTempDir('pixlance-lang-');
+  const context = await chromium.launchPersistentContext(userDataDir, {
+    ...(browserPath
+      ? { executablePath: browserPath, ignoreDefaultArgs: ['--disable-extensions'] }
+      : { channel: 'chromium' }),
+    locale: language,
+    args: [
+      `--lang=${language}`,
+      `--disable-extensions-except=${CHROMIUM_DIST}`,
+      `--load-extension=${CHROMIUM_DIST}`,
+    ],
+  });
+  // The profile can only be removed once the browser has exited, which close() waits for.
+  const close = async () => {
+    await context.close();
+    removeTempDir(userDataDir);
+  };
+  try {
+    const worker =
+      context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
+      (await context.waitForEvent('serviceworker'));
+    return { context, worker, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }
 
 const menuTitles = (worker: Worker) =>
@@ -65,7 +71,7 @@ const EXPECTED_MENU = (catalog: Catalog) => ({
 test('a Spanish browser gets Spanish automatically; manual choice overrides it', async ({
   extensionBrowserPath,
 }) => {
-  const { context, worker } = await launchWithUiLanguage('es', extensionBrowserPath);
+  const { context, worker, close } = await launchWithUiLanguage('es', extensionBrowserPath);
   try {
     const uiLanguage = await worker.evaluate(() => chrome.i18n.getUILanguage());
     test.skip(!uiLanguage.startsWith('es'), `browser ignored --lang (reports ${uiLanguage})`);
@@ -84,19 +90,19 @@ test('a Spanish browser gets Spanish automatically; manual choice overrides it',
     await expect(page).toHaveTitle(en.optionsTitle!);
     await expect.poll(() => menuTitles(worker)).toEqual(EXPECTED_MENU(en));
   } finally {
-    await context.close();
+    await close();
   }
 });
 
 test('an unsupported browser language falls back to English', async ({ extensionBrowserPath }) => {
-  const { context, worker } = await launchWithUiLanguage('ja', extensionBrowserPath);
+  const { worker, close } = await launchWithUiLanguage('ja', extensionBrowserPath);
   try {
     const uiLanguage = await worker.evaluate(() => chrome.i18n.getUILanguage());
     test.skip(!uiLanguage.startsWith('ja'), `browser ignored --lang (reports ${uiLanguage})`);
     expect(await menuTitles(worker)).toEqual(EXPECTED_MENU(en));
     expect(await worker.evaluate(() => chrome.runtime.getManifest().name)).toBe(en.extName);
   } finally {
-    await context.close();
+    await close();
   }
 });
 

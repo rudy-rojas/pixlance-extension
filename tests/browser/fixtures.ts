@@ -5,8 +5,7 @@
  */
 import { test as base, chromium, type BrowserContext, type Worker } from '@playwright/test';
 import path from 'node:path';
-import { mkdtempSync } from 'node:fs';
-import os from 'node:os';
+import { makeTempDir, removeTempDir } from '../temp-dirs';
 
 export const CHROMIUM_DIST = path.resolve('dist/chromium');
 
@@ -21,15 +20,19 @@ type ExtensionFixtures = {
 export const test = base.extend<ExtensionFixtures & ExtensionOptions>({
   extensionBrowserPath: [undefined, { option: true }],
   context: async ({ extensionBrowserPath }, use) => {
-    const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'pixlance-pw-'));
+    const userDataDir = makeTempDir('pixlance-pw-');
     const context = await chromium.launchPersistentContext(userDataDir, {
       ...(extensionBrowserPath
         ? { executablePath: extensionBrowserPath, ignoreDefaultArgs: ['--disable-extensions'] }
         : { channel: 'chromium' }),
       args: [`--disable-extensions-except=${CHROMIUM_DIST}`, `--load-extension=${CHROMIUM_DIST}`],
     });
-    await use(context);
-    await context.close();
+    try {
+      await use(context);
+    } finally {
+      await context.close();
+      removeTempDir(userDataDir);
+    }
   },
   serviceWorker: async ({ context }, use) => {
     const worker =

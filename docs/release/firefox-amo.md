@@ -25,6 +25,9 @@ npm run build:prod
 The add-on is generated in dist/firefox (identical to the uploaded package).
 ```
 
+Before submitting, `npm run verify:reproducible` performs exactly these steps on the source
+archive and confirms the result matches the uploaded package file for file.
+
 Notes:
 
 - Add-on ID: `pixlance@image-downloader` (`browser_specific_settings.gecko.id`).

@@ -34,6 +34,7 @@
     "test:browsers": "playwright test",
     "verify:firefox": "node scripts/verify-firefox-load.mjs",
     "verify:chromium": "node scripts/verify-chromium-load.mjs",
+    "verify:reproducible": "node scripts/verify-reproducible.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run lint:firefox && npm run test:browser"
   },

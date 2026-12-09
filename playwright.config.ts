@@ -1,6 +1,11 @@
 import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import type { ExtensionOptions } from './tests/browser/fixtures';
+import { redirectTemp } from './tests/temp-guard';
+
+// Browsers, drivers and tests of this run write temporary files to .cache/test-tmp/, never to the
+// system Temp folder; global teardown fails the run if anything is left (tests/temp-guard.ts).
+redirectTemp();
 
 /**
  * Browser tests.
@@ -22,6 +27,8 @@ export default defineConfig<ExtensionOptions>({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
+  globalSetup: './tests/global-setup.ts',
+  globalTeardown: './tests/global-teardown.ts',
   projects: [
     { name: 'chromium', testDir: 'tests/browser' },
     ...branded.map((b) => ({

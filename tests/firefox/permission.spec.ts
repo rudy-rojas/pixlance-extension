@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { startServer } from '../browser/server';
 import type { ActionOutcome } from '../browser/conversion-cases';
-import { harness, launchFirefox, type FirefoxSession } from './driver';
+import { closeFirefox, harness, launchFirefox, type FirefoxSession } from './driver';
 
 let session: FirefoxSession;
 let server: Awaited<ReturnType<typeof startServer>>;
@@ -21,8 +21,11 @@ test.beforeAll(async () => {
   session = await launchFirefox();
 });
 test.afterAll(async () => {
-  await session?.driver.quit();
-  await server?.close();
+  try {
+    await closeFirefox(session);
+  } finally {
+    await server?.close();
+  }
 });
 
 const call = <T>(body: string, ...args: unknown[]) => harness<T>(session.driver, body, ...args);

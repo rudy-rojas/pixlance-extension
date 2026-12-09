@@ -1,8 +1,6 @@
 /** Settings page UI: structure, accessibility, validation, persistence and responsiveness. */
 import { chromium } from '@playwright/test';
-import { mkdtempSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { makeTempDir, removeTempDir } from '../temp-dirs';
 import { CHROMIUM_DIST, expect, test } from './fixtures';
 
 const readSettings = (page: import('@playwright/test').Page): Promise<Record<string, unknown>> =>
@@ -178,7 +176,7 @@ test.describe('settings page', () => {
 });
 
 test('settings survive a browser restart', async ({ extensionBrowserPath }) => {
-  const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'pixlance-restart-'));
+  const userDataDir = makeTempDir('pixlance-restart-');
   const launch = () =>
     chromium.launchPersistentContext(userDataDir, {
       ...(extensionBrowserPath
@@ -191,17 +189,21 @@ test('settings survive a browser restart', async ({ extensionBrowserPath }) => {
     (await context.waitForEvent('serviceworker'));
 
   let context = await launch();
-  let worker = await workerOf(context);
-  await worker.evaluate(() =>
-    chrome.storage.sync.set({ 'pixlance.settings': { qualityPreset: 'high', language: 'es' } }),
-  );
-  await context.close();
+  try {
+    let worker = await workerOf(context);
+    await worker.evaluate(() =>
+      chrome.storage.sync.set({ 'pixlance.settings': { qualityPreset: 'high', language: 'es' } }),
+    );
+    await context.close();
 
-  context = await launch();
-  worker = await workerOf(context);
-  const stored = await worker.evaluate(
-    async () => (await chrome.storage.sync.get('pixlance.settings'))['pixlance.settings'],
-  );
-  expect(stored).toMatchObject({ qualityPreset: 'high', language: 'es' });
-  await context.close();
+    context = await launch();
+    worker = await workerOf(context);
+    const stored = await worker.evaluate(
+      async () => (await chrome.storage.sync.get('pixlance.settings'))['pixlance.settings'],
+    );
+    expect(stored).toMatchObject({ qualityPreset: 'high', language: 'es' });
+  } finally {
+    await context.close();
+    removeTempDir(userDataDir);
+  }
 });

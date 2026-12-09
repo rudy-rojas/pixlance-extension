@@ -3,7 +3,7 @@ import { test } from '@playwright/test';
 import { By, until } from 'selenium-webdriver';
 import { startServer } from '../browser/server';
 import { INFO_SCENARIOS, type InfoView } from '../browser/info-cases';
-import { harness, launchFirefox, type FirefoxSession } from './driver';
+import { closeFirefox, harness, launchFirefox, type FirefoxSession } from './driver';
 
 let session: FirefoxSession;
 let server: Awaited<ReturnType<typeof startServer>>;
@@ -28,8 +28,11 @@ test.beforeAll(async () => {
   );
 });
 test.afterAll(async () => {
-  await session?.driver.quit();
-  await server?.close();
+  try {
+    await closeFirefox(session);
+  } finally {
+    await server?.close();
+  }
 });
 
 async function open(url: string): Promise<InfoView> {

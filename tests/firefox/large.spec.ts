@@ -3,7 +3,7 @@ import { test } from '@playwright/test';
 import { defaultRoutes, largeRoutes, startServer } from '../browser/server';
 import type { ActionOutcome } from '../browser/conversion-cases';
 import { LARGE_SCENARIOS } from '../browser/large-cases';
-import { harness, launchFirefox, type FirefoxSession } from './driver';
+import { closeFirefox, harness, launchFirefox, type FirefoxSession } from './driver';
 
 let session: FirefoxSession;
 let server: Awaited<ReturnType<typeof startServer>>;
@@ -16,8 +16,11 @@ test.beforeAll(async () => {
   session = await launchFirefox();
 });
 test.afterAll(async () => {
-  await session?.driver.quit();
-  await server?.close();
+  try {
+    await closeFirefox(session);
+  } finally {
+    await server?.close();
+  }
 });
 
 for (const [name, scenario] of LARGE_SCENARIOS) {

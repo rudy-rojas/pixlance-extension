@@ -3,23 +3,24 @@
 //   node scripts/screenshot-options.mjs <output-dir> [language]
 
 import { chromium } from '@playwright/test';
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import os from 'node:os';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { beforeInterruptExit, scratchDir } from './lib/scratch.mjs';
 
 const outDir = path.resolve(process.argv[2] ?? 'screenshots');
 const language = process.argv[3] ?? 'en';
 mkdirSync(outDir, { recursive: true });
 const dist = path.resolve('dist/chromium');
 
-const context = await chromium.launchPersistentContext(
-  mkdtempSync(path.join(os.tmpdir(), 'pixlance-shot-')),
-  {
-    channel: 'chromium',
-    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
-    viewport: { width: 1280, height: 900 },
-  },
-);
+// Profile and browser temporary files go to .cache/screenshots/, removed at exit
+// (see scripts/lib/scratch.mjs).
+const profile = path.join(scratchDir('screenshots', 'run', { redirectTemp: true }), 'profile');
+const context = await chromium.launchPersistentContext(profile, {
+  channel: 'chromium',
+  args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
+  viewport: { width: 1280, height: 900 },
+});
+beforeInterruptExit(() => context.close());
 try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const id = new URL(worker.url()).host;

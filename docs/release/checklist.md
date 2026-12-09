@@ -9,6 +9,8 @@
 5. [ ] `npm run package` — production build, bundle audit, `web-ext lint`, ZIPs and
        checksums in `release/`.
 6. [ ] Inspect `release/manifest-summary.txt`: versions, permissions, file lists.
+   - [ ] `npm run verify:reproducible`: the source archive rebuilds every package exactly
+         (works in `.cache/repro/` and removes it; never extract or install by hand in Temp).
 7. [ ] Load each ZIP's contents once more (unpacked) as a final smoke test.
 8. [ ] Screenshots and store texts ready (`store-listing.md`).
 9. [ ] Submit: Chrome Web Store (`chrome-web-store.md`), Firefox AMO (`firefox-amo.md`, with

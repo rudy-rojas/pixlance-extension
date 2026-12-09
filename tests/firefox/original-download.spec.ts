@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fixtureBytes, startServer } from '../browser/server';
-import { harness, launchFirefox, type FirefoxSession } from './driver';
+import { closeFirefox, harness, launchFirefox, type FirefoxSession } from './driver';
 
 interface Outcome {
   badge: string;
@@ -25,8 +25,11 @@ test.beforeAll(async () => {
   console.log(`Firefox ${session.version}`);
 });
 test.afterAll(async () => {
-  await session?.driver.quit();
-  await server?.close();
+  try {
+    await closeFirefox(session);
+  } finally {
+    await server?.close();
+  }
 });
 
 const run = (action: string, srcUrl: string, options: object = {}) =>

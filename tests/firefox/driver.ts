@@ -6,9 +6,10 @@
 import { Builder, until, type WebDriver } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
 import { zipSync } from 'fflate';
-import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { makeTempDir, removeTempDir } from '../temp-dirs';
 
 export const ADDON_ID = 'pixlance@image-downloader';
 /** Fixed internal UUID so the harness URL is predictable. */
@@ -28,7 +29,7 @@ function zipDirectory(dir: string): string {
     }
   };
   walk(dir);
-  const out = path.join(mkdtempSync(path.join(os.tmpdir(), 'pixlance-xpi-')), 'pixlance.xpi');
+  const out = path.join(makeTempDir('pixlance-xpi-'), 'pixlance.xpi');
   writeFileSync(out, zipSync(files));
   return out;
 }
@@ -40,7 +41,8 @@ export interface FirefoxSession {
 }
 
 export async function launchFirefox(): Promise<FirefoxSession> {
-  const downloadDir = mkdtempSync(path.join(os.tmpdir(), 'pixlance-ff-downloads-'));
+  // Removed by closeFirefox, after the specs have checked its files.
+  const downloadDir = makeTempDir('pixlance-ff-downloads-');
   const options = new firefox.Options()
     .setBinary(FIREFOX_PATH)
     .addArguments('-headless')
@@ -52,14 +54,55 @@ export async function launchFirefox(): Promise<FirefoxSession> {
     .setPreference('browser.download.alwaysOpenPanel', false);
   // geckodriver must explicitly allow the privileged (chrome) context used below.
   const service = new firefox.ServiceBuilder().addArguments('--allow-system-access');
-  const driver = await new Builder()
-    .forBrowser('firefox')
-    .setFirefoxOptions(options)
-    .setFirefoxService(service)
-    .build();
-  await (
-    driver as unknown as { installAddon(p: string, temporary: boolean): Promise<string> }
-  ).installAddon(zipDirectory(path.resolve('dist/firefox')), true);
+  // If creating the session fails, Selenium stops geckodriver itself. Any later failure must
+  // quit the driver here: the caller never gets it, and Firefox would keep running.
+  let driver: WebDriver | undefined;
+  try {
+    driver = await new Builder()
+      .forBrowser('firefox')
+      .setFirefoxOptions(options)
+      .setFirefoxService(service)
+      .build();
+    return await openHarness(driver, downloadDir);
+  } catch (error) {
+    await driver?.quit().catch(() => undefined);
+    removeFirefoxLeftovers(downloadDir);
+    throw error;
+  }
+}
+
+/**
+ * Firefox keeps notification icons in <Temp>/notificationimages and leaves the folder behind when
+ * it quits. It is removed only from the run's own Temp folder (see tests/temp-guard.ts), never
+ * from the system one, which a Firefox the user runs may share.
+ */
+function removeFirefoxLeftovers(downloadDir: string): void {
+  removeTempDir(downloadDir);
+  if (process.env.PIXLANCE_TEST_TMP && os.tmpdir() === process.env.PIXLANCE_TEST_TMP) {
+    removeTempDir(path.join(os.tmpdir(), 'notificationimages'));
+  }
+}
+
+/** Quits Firefox (geckodriver then deletes its profile) and removes the download folder. */
+export async function closeFirefox(session: FirefoxSession | undefined): Promise<void> {
+  if (!session) return;
+  try {
+    await session.driver.quit();
+  } finally {
+    removeFirefoxLeftovers(session.downloadDir);
+  }
+}
+
+async function openHarness(driver: WebDriver, downloadDir: string): Promise<FirefoxSession> {
+  const xpi = zipDirectory(path.resolve('dist/firefox'));
+  try {
+    await (
+      driver as unknown as { installAddon(p: string, temporary: boolean): Promise<string> }
+    ).installAddon(xpi, true);
+  } finally {
+    // Selenium sends the file's bytes to geckodriver, so the local copy is no longer needed.
+    removeTempDir(path.dirname(xpi));
+  }
   const capabilities = await driver.getCapabilities();
   // WebDriver refuses to navigate content to moz-extension: URLs, so the harness tab is opened
   // from the privileged browser context instead.
