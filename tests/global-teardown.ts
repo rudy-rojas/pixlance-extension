@@ -9,6 +9,7 @@ import {
   killTree,
   leakCandidates,
   removeDir,
+  removeSystemTransformCacheWrites,
   runTemp,
   systemTemp,
   testProcesses,
@@ -16,6 +17,17 @@ import {
 
 export default function globalTeardown(): void {
   const problems: string[] = [];
+
+  // Not a failure: starting Playwright directly (npx, an editor) is legitimate. The cache it
+  // wrote to the system Temp folder is removed so that it cannot pile up.
+  const systemCache = removeSystemTransformCacheWrites();
+  if (systemCache) {
+    console.warn(
+      `Playwright was started without scripts/playwright.mjs and compiled the tests into ` +
+        `${systemCache}; removed what this run wrote there. Use npm run test:browser or ` +
+        `npm run test:browsers.`,
+    );
+  }
 
   const processes = testProcesses(new Date(process.env.PIXLANCE_RUN_START ?? Date.now()));
   if (processes.length) {

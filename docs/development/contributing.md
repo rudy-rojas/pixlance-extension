@@ -48,6 +48,13 @@ every sign-in, and the antivirus checks each file, so signing in took 4–7 minu
 - `playwright.config.ts` points `TMP`/`TEMP`/`TMPDIR` of every test run (workers, browsers,
   geckodriver) at `.cache/test-tmp/run-<pid>/` inside the project (gitignored). A run that is
   killed outright leaves its files there, and the next run removes them.
+- Playwright compiles the config and the specs into a cache folder chosen when the runner
+  starts, before `playwright.config.ts` runs. `npm run test:browser` and `npm run test:browsers`
+  start it through `scripts/playwright.mjs`, which puts that cache in `.cache/pw-transform/`.
+  Pass extra options through npm (`npm run test:browsers -- --project=firefox`) or call
+  `node scripts/playwright.mjs test …`. Started directly (`npx playwright test`, an editor
+  extension), Playwright writes to `%TEMP%\playwright-transform-cache`; global teardown then
+  removes what that run wrote there and prints a warning.
 - Tests create profiles and download folders with `makeTempDir` (`tests/temp-dirs.ts`) and
   remove them once the browser has closed, also when a test fails. Firefox sessions are
   opened with `launchFirefox` and closed with `closeFirefox` (`tests/firefox/driver.ts`).

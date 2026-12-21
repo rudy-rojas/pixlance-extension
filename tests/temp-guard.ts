@@ -14,7 +14,7 @@
  * running, and then removes and stops it. See docs/development/contributing.md.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,22 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const TEST_TMP_BASE = path.join(ROOT, '.cache', 'test-tmp');
 const RUN_PREFIX = 'run-';
+
+/**
+ * Where Playwright keeps compiled config and specs. The runner picks this folder when it starts,
+ * before playwright.config.ts runs, so scripts/playwright.mjs (npm run test:browser/browsers)
+ * sets it; redirectTemp only reaches processes started later.
+ */
+export const TRANSFORM_CACHE_DIR = path.join(ROOT, '.cache', 'pw-transform');
+
+/** Playwright's default compilation cache when PLAYWRIGHT_TRANSFORM_CACHE_DIR is not set. */
+const defaultTransformCache = (tmp: string): string =>
+  path.join(
+    tmp,
+    process.platform === 'win32'
+      ? 'playwright-transform-cache'
+      : `playwright-transform-cache-${process.geteuid?.()}`,
+  );
 
 /** What browser automation tools create in a Temp folder. */
 export const LEAK_PATTERN =
@@ -45,12 +61,19 @@ export function redirectTemp(): string {
   if (!process.env.PIXLANCE_TEST_TMP) {
     process.env.PIXLANCE_SYSTEM_TMP = os.tmpdir();
     process.env.PIXLANCE_TEST_TMP = path.join(TEST_TMP_BASE, `${RUN_PREFIX}${process.pid}`);
+    // The cache this runner already uses: the project's when started by scripts/playwright.mjs,
+    // the system Temp folder's otherwise (plain `npx playwright test`, an editor extension).
+    process.env.PIXLANCE_RUNNER_TRANSFORM_CACHE =
+      process.env.PLAYWRIGHT_TRANSFORM_CACHE_DIR ?? defaultTransformCache(os.tmpdir());
+    process.env.PIXLANCE_RUNNER_START = new Date(
+      Date.now() - process.uptime() * 1000,
+    ).toISOString();
   }
   const dir = process.env.PIXLANCE_TEST_TMP;
   mkdirSync(dir, { recursive: true });
   process.env.TMP = process.env.TEMP = process.env.TMPDIR = dir;
-  // Workers compile the specs; keep that cache out of the run folder (and out of %TEMP%).
-  process.env.PLAYWRIGHT_TRANSFORM_CACHE_DIR ??= path.join(ROOT, '.cache', 'pw-transform');
+  // Workers start after this and inherit it, so whatever they compile stays in the project.
+  process.env.PLAYWRIGHT_TRANSFORM_CACHE_DIR ??= TRANSFORM_CACHE_DIR;
   return dir;
 }
 
@@ -80,6 +103,36 @@ export function sweepStaleRuns(): string[] {
     swept.push(name);
   }
   return swept;
+}
+
+/** Removes files written since `since` under `dir`, then folders left empty. */
+function pruneWrittenSince(dir: string, since: number): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      pruneWrittenSince(full, since);
+      if (readdirSync(full).length === 0) rmSync(full, { recursive: true, force: true });
+    } else if (statSync(full).mtimeMs >= since) {
+      rmSync(full, { force: true });
+    }
+  }
+}
+
+/**
+ * A runner started without scripts/playwright.mjs compiled config and specs into the system
+ * Temp folder before this config could redirect anything. Removes what this run wrote there
+ * (it is only a cache, rebuilt when needed) and returns that folder; undefined if the runner
+ * used the project's cache.
+ */
+export function removeSystemTransformCacheWrites(): string | undefined {
+  const dir = process.env.PIXLANCE_RUNNER_TRANSFORM_CACHE;
+  const fromSystemTemp = dir ? path.relative(systemTemp(), dir) : '..';
+  if (!dir || fromSystemTemp.startsWith('..') || path.isAbsolute(fromSystemTemp)) return undefined;
+  if (!existsSync(dir)) return dir;
+  // A second of slack: some file systems store modification times coarsely.
+  pruneWrittenSince(dir, Date.parse(process.env.PIXLANCE_RUNNER_START ?? '') - 1000 || 0);
+  if (readdirSync(dir).length === 0) removeDir(dir);
+  return dir;
 }
 
 /** Entries of a Temp folder that browser automation would have made. */
